@@ -33,9 +33,12 @@ class OrderLifecycle {
     private final ApplicationEventPublisher publisher;
     private final LedgerService ledger;
     private final Clock clock;
+    private final ServicePeriodRepository services;
 
     OrderLifecycle(OrderEventRepository events, OrderItemRepository items, ProductRepository products,
-                   ApplicationEventPublisher publisher, LedgerService ledger, Clock clock) {
+                   ApplicationEventPublisher publisher, LedgerService ledger, Clock clock,
+                   ServicePeriodRepository services) {
+        this.services = services;
         this.ledger = ledger;
         this.events = events;
         this.items = items;
@@ -61,6 +64,10 @@ class OrderLifecycle {
 
     void move(CustomerOrder order, OrderStatus next, UUID merchantId, UUID actorId, String note) {
         order.setStatus(next);
+        if (OrderStatus.FINISHED.contains(next)) {
+            endService(order, next == OrderStatus.DELIVERED ? ServicePeriod.Outcome.DELIVERED
+                    : next == OrderStatus.FAILED ? ServicePeriod.Outcome.FAILED : ServicePeriod.Outcome.CANCELLED);
+        }
         if (next == OrderStatus.REJECTED || next == OrderStatus.CANCELLED || next == OrderStatus.FAILED) {
             order.setStatusReason(note);
         }
@@ -78,11 +85,25 @@ class OrderLifecycle {
 
     /** Quita el domiciliario para que otra persona pueda tomar el pedido. */
     void unassign(CustomerOrder order, UUID merchantId, UUID actorId, String note) {
+        endService(order, ServicePeriod.Outcome.RELEASED);
         order.setCourierId(null);
         order.setAssignedAt(null);
         order.setPickupCode(null);
         order.setPickupAttempts(0);
         record(order, merchantId, actorId, note);
+    }
+
+    /** Empieza a contar el tiempo de servicio de quien tomo el pedido. */
+    void startService(CustomerOrder order) {
+        // Se guarda ya: si hubo un periodo anterior de este pedido, esta cerrado
+        services.saveAndFlush(new ServicePeriod(order.getCourierId(), order.getId(), clock.instant()));
+    }
+
+    private void endService(CustomerOrder order, ServicePeriod.Outcome outcome) {
+        services.findByOrderIdAndEndedAtIsNull(order.getId()).ifPresent(period -> {
+            period.close(outcome, clock.instant());
+            services.saveAndFlush(period);
+        });
     }
 
     boolean matches(String expected, String received) {

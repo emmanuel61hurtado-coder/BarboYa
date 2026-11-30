@@ -107,7 +107,9 @@ function ShopOrder({ order }: { order: Order }) {
       )}
       {order.respondBy && (
         <Alert variant="warning">
-          Responde antes de las {formatTime(order.respondBy)} o el pedido se cancela solo.
+          Responde antes{' '}
+          {order.scheduledFor ? `del ${formatDate(order.respondBy)}` : `de las ${formatTime(order.respondBy)}`} o el pedido
+          se cancela solo.
         </Alert>
       )}
       {!!order.commissionCop && !['REJECTED', 'CANCELLED', 'FAILED'].includes(order.status) && (

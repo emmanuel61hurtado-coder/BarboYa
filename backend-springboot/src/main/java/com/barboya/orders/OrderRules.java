@@ -1,10 +1,16 @@
 package com.barboya.orders;
 
+import java.time.Duration;
 import java.time.Instant;
 
 final class OrderRules {
 
     private OrderRules() {
+    }
+
+    /** Los pedidos anteriores a esta columna usan el plazo normal desde su creacion. */
+    static Instant respondBy(CustomerOrder order, Duration timeout) {
+        return order.getRespondBy() != null ? order.getRespondBy() : order.getCreatedAt().plus(timeout);
     }
 
     /**

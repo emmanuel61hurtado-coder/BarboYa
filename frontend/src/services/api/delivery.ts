@@ -17,12 +17,33 @@ export interface DeliveryOffer {
   commissionCop: number
   payAtPickupCop: number
   collectCop: number
+  scheduledFor: string | null
 }
 
 export interface Earnings {
   todayCop: number
   last7DaysCop: number
   last30DaysCop: number
+}
+
+export interface ServiceReport {
+  month: string
+  minutes: number
+  services: number
+  delivered: number
+  netEarningsCop: number
+  days: { date: string; minutes: number; services: number }[]
+}
+
+export interface CourierRules {
+  pickupRadiusKm: number
+  bicycleMaxKm: number
+  locationMaxAgeSeconds: number
+  baseFeeCop: number
+  perKmCop: number
+  commissionBps: number
+  debtLimitCop: number
+  maxCodeAttempts: number
 }
 
 const post = async (path: string, body: unknown = {}) => (await http.post<Order>(`/courier/${path}`, body)).data
@@ -49,5 +70,8 @@ export const deliveryApi = {
   deliver: (id: string, pin: string) => post(`delivery/${id}/deliver`, { pin }),
   fail: (id: string, reason: string) => post(`delivery/${id}/fail`, { reason }),
   history: async (page: number) => (await http.get<Page<Order>>('/courier/history', { params: { page } })).data,
+  rules: async () => (await http.get<CourierRules>('/courier/rules')).data,
+  serviceReport: async (month: string) =>
+    (await http.get<ServiceReport>('/courier/service-report', { params: { month } })).data,
   earnings: async () => (await http.get<Earnings>('/courier/earnings')).data,
 }

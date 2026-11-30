@@ -18,7 +18,8 @@ import { ratingApi } from '../../services/api/ratings'
 import { formatRating } from '../ratings/format'
 import { ReviewList } from '../ratings/ReviewList'
 import { DAY_LABELS, describeDay, toWeek } from '../../utils/hours'
-import { formatDay, formatMinutes } from '../../utils/dates'
+import { formatDay, formatMinutes, fromColombiaInput } from '../../utils/dates'
+import { ScheduleChoice } from './ScheduleChoice'
 import { SaveAddress, SavedAddressSelect } from './CheckoutAddresses'
 
 export function StorePage() {
@@ -105,7 +106,11 @@ function StoreView({ store }: { store: Store }) {
         <Schedule hours={store.hours} />
       </header>
       {!business.open && (
-        <Alert variant="warning">Este comercio no está recibiendo pedidos en este momento.</Alert>
+        <Alert variant="warning">
+          {business.acceptsScheduled
+            ? 'Ahora no está atendiendo, pero puedes programar tu pedido.'
+            : 'Este comercio no está recibiendo pedidos en este momento.'}
+        </Alert>
       )}
       <div className="grid gap-5 lg:grid-cols-5 items-start">
         <div className="space-y-4 lg:col-span-3">
@@ -167,7 +172,7 @@ function StoreView({ store }: { store: Store }) {
                             )}
                             <Button
                               size="sm"
-                              disabled={!business.open}
+                              disabled={!business.open && !business.acceptsScheduled}
                               aria-label={`Agregar ${product.name}`}
                               onClick={() => setCart(setQuantity(cart, product.id, quantity + 1))}
                             >
@@ -207,6 +212,11 @@ function Checkout({ store, cart }: { store: Store; cart: Cart }) {
   })
   const fulfillment = form.watch('fulfillment')
   const [destination, setDestination] = useState<Point | null>(null)
+  const [later, setLater] = useState(false)
+  const [when, setWhen] = useState('')
+  const [whenError, setWhenError] = useState<string>()
+  // Cerrado ahora: solo se puede programar
+  const scheduled = business.acceptsScheduled && (later || !business.open)
   const courier = fulfillment === 'COURIER'
   // La tarifa del domiciliario la calcula el servidor según el punto marcado
   const quote = useQuery({
@@ -219,6 +229,9 @@ function Checkout({ store, cart }: { store: Store; cart: Cart }) {
   const missingQuote = courier && !quote.data
 
   const { submit, error, sending } = useSubmit(form, async (values) => {
+    const scheduledFor = scheduled ? fromColombiaInput(when) : null
+    setWhenError(scheduled && !scheduledFor ? 'Elige el día y la hora' : undefined)
+    if (scheduled && !scheduledFor) return
     const order: NewOrder = {
       ...values,
       businessId: business.id,
@@ -228,6 +241,7 @@ function Checkout({ store, cart }: { store: Store; cart: Cart }) {
       ...(values.fulfillment === 'COURIER' && destination
         ? { deliveryLatitude: destination.latitude, deliveryLongitude: destination.longitude }
         : {}),
+      ...(scheduledFor ? { scheduledFor } : {}),
     }
     // Reintentar el mismo pedido reutiliza la clave; si cambia algo, es otro pedido
     const content = JSON.stringify(order)
@@ -320,7 +334,23 @@ function Checkout({ store, cart }: { store: Store; cart: Cart }) {
           <p className="text-xs text-slate-500">
             {courier ? 'Pagas en efectivo al domiciliario.' : 'Pagas en efectivo al recibir.'} No hay cargos adicionales.
           </p>
-          {store.maxDeliveryMinutes !== null && (
+          {business.acceptsScheduled && (
+            <ScheduleChoice
+              openNow={business.open}
+              scheduled={scheduled}
+              onChange={setLater}
+              value={when}
+              onValue={setWhen}
+              error={whenError}
+              leadMinutes={store.maxDeliveryMinutes ?? 60}
+            />
+          )}
+          {scheduled ? (
+            <p className="text-sm text-slate-300">
+              {fulfillment === 'PICKUP' ? 'Estará listo' : 'Llegará'} a más tardar a la hora que elijas. Si no se cumple,
+              puedes cancelar sin costo.
+            </p>
+          ) : store.maxDeliveryMinutes !== null && (
             <p className="text-sm text-slate-300">
               {fulfillment === 'PICKUP' ? 'Listo para recoger' : 'Entrega'} en máximo{' '}
               {formatMinutes(store.maxDeliveryMinutes)} desde que pides. Si se vence, puedes cancelar sin costo.
@@ -334,7 +364,12 @@ function Checkout({ store, cart }: { store: Store; cart: Cart }) {
             </a>
           </p>
           <ErrorAlert error={error} />
-          <Button type="submit" className="w-full" loading={sending} disabled={!business.open || missingQuote}>
+          <Button
+            type="submit"
+            className="w-full"
+            loading={sending}
+            disabled={(!business.open && !business.acceptsScheduled) || missingQuote}
+          >
             {missingQuote ? 'Marca el punto de entrega' : `Confirmar pedido por ${formatCop(summary.totalCop)}`}
           </Button>
         </form>

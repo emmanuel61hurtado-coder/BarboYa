@@ -91,6 +91,7 @@ public class BusinessService {
         business.setNotificationAddress(request.notificationAddress().trim());
         business.setContactEmail(Contacts.email(request.contactEmail()));
         business.setMaxDeliveryMinutes(request.maxDeliveryMinutes());
+        business.setScheduledOrders(Boolean.TRUE.equals(request.scheduledOrders()));
         business.setPickupEnabled(request.pickupEnabled());
         business.setDeliveryEnabled(request.deliveryEnabled());
         business.setDeliveryFeeCop(request.deliveryEnabled() ? request.deliveryFeeCop() : 0);
@@ -209,8 +210,7 @@ public class BusinessService {
         var blocked = ledger.overLimit(result.map(Business::getOwnerId).getContent());
         Instant now = clock.instant();
         return new PageResponse<>(
-                result.map(b -> StoreSummary.from(b, b.isAcceptingOrders() && b.isOpenAt(now)
-                        && !blocked.contains(b.getOwnerId()))).getContent(),
+                result.map(b -> summary(b, now, !blocked.contains(b.getOwnerId()))).getContent(),
                 result.getNumber(), result.getSize(), result.getTotalElements());
     }
 
@@ -224,8 +224,14 @@ public class BusinessService {
                 .stream().filter(Product::isAvailable).map(p -> MenuItem.from(p, today)).toList();
         boolean open = business.isAcceptingOrders() && business.isOpenAt(clock.instant())
                 && !ledger.isOverLimit(business.getOwnerId());
-        return new Store(StoreSummary.from(business, open), business.schedule(), menu,
+        return new Store(summary(business, clock.instant(), !ledger.isOverLimit(business.getOwnerId())),
+                business.schedule(), menu,
                 BusinessDtos.Seller.from(business), business.getMaxDeliveryMinutes());
+    }
+
+    private static StoreSummary summary(Business b, Instant now, boolean inGoodStanding) {
+        boolean accepting = b.isAcceptingOrders() && inGoodStanding;
+        return StoreSummary.from(b, accepting && b.isOpenAt(now), accepting && b.isScheduledOrders());
     }
 
     public Business requireOwned(UUID ownerId) {

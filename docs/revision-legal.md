@@ -42,8 +42,9 @@ Hechos en el código; **entran en servicio solo cuando subas los cambios y se de
 | Plazo máximo de entrega informado antes de comprar y cancelación por retraso (art. 50 c y h) | Versión nueva |
 | Fecha límite en cada reclamo (15 días hábiles; 10 en datos personales) y categoría de datos personales | Versión nueva; sin alertas automáticas |
 | Eliminación de cuenta por su titular, conservando la prueba de las operaciones | Versión nueva |
+| Domiciliarios: reporte mensual de tiempo de servicio, activos por trimestre, reglas de asignación visibles, solicitud de revisión y aviso de suspensión con motivo | Versión nueva; la definición de servicio efectivo está por confirmar |
 
-**Sigue pendiente:** datos del responsable y revisión de los documentos por un abogado; plazos de conservación y borrado automático; devolución de dinero cuando existan pagos en línea; fuentes alojadas en el propio servidor; todo lo de domiciliarios; y en la app actual, términos y política publicados, autorización registrada y las cuentas y datos ya recogidos sin esa autorización.
+**Sigue pendiente:** datos del responsable y revisión de los documentos por un abogado; plazos de conservación y borrado automático; devolución de dinero cuando existan pagos en línea; contrato de domiciliarios, aportes a seguridad social, registro ante MinTrabajo y revisión técnico-mecánica; fuentes alojadas en el propio servidor; y en la app actual, términos y política publicados, autorización registrada y las cuentas y datos ya recogidos sin esa autorización.
 
 ## 2. Lo urgente: la aplicación que está funcionando
 

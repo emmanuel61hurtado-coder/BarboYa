@@ -37,10 +37,22 @@ public interface OrderRepository extends JpaRepository<CustomerOrder, UUID> {
               and o.deliveredAt >= :since""")
     long earningsSince(@Param("courierId") UUID courierId, @Param("since") Instant since);
 
-    @Query("select o.id from CustomerOrder o where o.status = :status and o.createdAt < :before "
-            + "order by o.createdAt")
-    List<UUID> findIdsCreatedBefore(@Param("status") OrderStatus status, @Param("before") Instant before,
-                                    Pageable pageable);
+    /** Pedidos sin respuesta cuyo plazo ya paso. */
+    @Query("select o.id from CustomerOrder o where o.status = :status and (o.respondBy < :now "
+            + "or (o.respondBy is null and o.createdAt < :cutoff)) order by o.createdAt")
+    List<UUID> findIdsDueBefore(@Param("status") OrderStatus status, @Param("now") Instant now,
+                                @Param("cutoff") Instant cutoff, Pageable pageable);
+
+    List<CustomerOrder> findByBusinessIdAndStatusAndDeliveredAtGreaterThanEqualAndDeliveredAtLessThan(
+            UUID businessId, OrderStatus status, Instant from, Instant to);
+
+    List<CustomerOrder> findByBusinessIdAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(
+            UUID businessId, Instant from, Instant to);
+
+    List<CustomerOrder> findByStatusAndDeliveredAtGreaterThanEqualAndDeliveredAtLessThan(
+            OrderStatus status, Instant from, Instant to);
+
+    List<CustomerOrder> findByCreatedAtGreaterThanEqualAndCreatedAtLessThan(Instant from, Instant to);
 
     @Query("select count(o) from CustomerOrder o where o.status in :statuses and (o.customerId = :user "
             + "or o.courierId = :user or o.businessId in (select b.id from Business b where b.ownerId = :user))")

@@ -35,7 +35,8 @@ public final class OrderDtos {
             @NotNull CustomerOrder.PaymentMethod paymentMethod,
             @NotNull Integer expectedTotalCop,
             @DecimalMin("-90") @DecimalMax("90") Double deliveryLatitude,
-            @DecimalMin("-180") @DecimalMax("180") Double deliveryLongitude) {
+            @DecimalMin("-180") @DecimalMax("180") Double deliveryLongitude,
+            Instant scheduledFor) {
     }
 
     public record PickupRequest(
@@ -46,7 +47,7 @@ public final class OrderDtos {
     public record DeliveryOffer(
             UUID id, long number, OrderStatus status, String businessName, String businessAddress,
             double pickupDistanceKm, double deliveryDistanceKm, int feeCop, int commissionCop,
-            int payAtPickupCop, int collectCop) {
+            int payAtPickupCop, int collectCop, Instant scheduledFor) {
     }
 
     /** {@code location} es nula si no hay una posicion reciente. */
@@ -94,7 +95,7 @@ public final class OrderDtos {
             Integer prepMinutes, String statusReason, String deliveryPin, boolean pinLocked,
             String pickupCode, CourierInfo courier, boolean hasEvidence, Integer commissionCop,
             Instant createdAt, Instant respondBy, Instant deliveredAt, List<Step> history,
-            Instant deliverBy, boolean cancellable) {
+            Instant deliverBy, boolean cancellable, Instant scheduledFor) {
     }
 
     public record OrderPage(List<OrderResponse> items, int page, int size, long total) {

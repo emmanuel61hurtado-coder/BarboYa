@@ -75,7 +75,7 @@ export function ExplorePage() {
               <div className="flex items-start justify-between gap-2">
                 <h2 className="font-bold">{store.name}</h2>
                 <span className={store.open ? 'text-xs text-emerald-400' : 'text-xs text-slate-500'}>
-                  {store.open ? 'Abierto' : 'Cerrado'}
+                  {store.open ? 'Abierto' : store.acceptsScheduled ? 'Cerrado · programa' : 'Cerrado'}
                 </span>
               </div>
               <p className="text-xs text-slate-400">

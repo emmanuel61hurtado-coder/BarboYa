@@ -130,13 +130,14 @@ class OrderViews {
                     commission(order, viewer),
                     order.getCreatedAt(),
                     order.getStatus() == OrderStatus.PLACED
-                            ? order.getCreatedAt().plus(rules.acceptTimeout()) : null,
+                            ? OrderRules.respondBy(order, rules.acceptTimeout()) : null,
                     order.getDeliveredAt(),
                     history.getOrDefault(order.getId(), List.of()).stream()
                             .map(e -> new Step(e.getStatus(), e.getNote(), e.getCreatedAt()))
                             .toList(),
                     order.getDeliverBy(),
-                    viewer == Viewer.CUSTOMER && OrderRules.customerCanCancel(order, clock.instant()));
+                    viewer == Viewer.CUSTOMER && OrderRules.customerCanCancel(order, clock.instant()),
+                    order.getScheduledFor());
         }).toList();
     }
 

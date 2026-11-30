@@ -1,7 +1,17 @@
 import { z } from 'zod'
 
+export const TICKET_CATEGORIES = [
+  'ORDER_PROBLEM',
+  'DELIVERY_FAILED',
+  'PAYMENT',
+  'ACCOUNT',
+  'DECISION_REVIEW',
+  'PERSONAL_DATA',
+  'OTHER',
+] as const
+
 export const ticketSchema = z.object({
-  category: z.enum(['ORDER_PROBLEM', 'DELIVERY_FAILED', 'PAYMENT', 'ACCOUNT', 'PERSONAL_DATA', 'OTHER']),
+  category: z.enum(TICKET_CATEGORIES),
   subject: z.string().trim().min(5, 'Resume el problema (mínimo 5 caracteres)').max(120),
   message: z.string().trim().min(10, 'Cuéntanos qué pasó (mínimo 10 caracteres)').max(2000),
 })

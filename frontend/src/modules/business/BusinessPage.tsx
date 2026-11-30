@@ -73,6 +73,7 @@ function BusinessForm({ business }: { business: Business | null }) {
       notificationAddress: business?.notificationAddress ?? '',
       contactEmail: business?.contactEmail ?? '',
       maxDeliveryMinutes: business?.maxDeliveryMinutes ?? 60,
+      scheduledOrders: business?.scheduledOrders ?? false,
       pickupEnabled: business?.pickupEnabled ?? true,
       deliveryEnabled: business?.deliveryEnabled ?? false,
       deliveryFeeCop: business?.deliveryFeeCop ?? 0,
@@ -121,6 +122,15 @@ function BusinessForm({ business }: { business: Business | null }) {
             {...form.register('maxDeliveryMinutes', { valueAsNumber: true })}
           />
         </div>
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-1" {...form.register('scheduledOrders')} />
+          <span>
+            Recibo pedidos programados
+            <span className="block text-xs text-slate-500">
+              Los clientes eligen día y hora dentro de tu horario, aun estando cerrado.
+            </span>
+          </span>
+        </label>
         <fieldset className="space-y-3">
           <legend className="text-xs font-medium text-slate-300">
             Quién vende (la ley obliga a mostrarlo a los compradores)

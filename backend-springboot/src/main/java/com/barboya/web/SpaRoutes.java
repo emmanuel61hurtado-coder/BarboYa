@@ -13,7 +13,7 @@ public final class SpaRoutes {
             "/", "/ingresar", "/registro", "/recuperar", "/seguridad", "/terminos", "/privacidad",
             "/comercios", "/comercios/*", "/pedidos", "/pedidos/*", "/direcciones",
             "/recibidos", "/productos", "/mi-comercio",
-            "/verificacion", "/entregas", "/comisiones",
+            "/verificacion", "/entregas", "/actividad", "/comisiones", "/admin/domiciliarios", "/reportes", "/admin/panel",
             "/soporte", "/soporte/*", "/calificaciones", "/admin/calificaciones",
             "/admin/pedidos", "/admin/soporte", "/admin/soporte/*",
             "/admin/usuarios", "/admin/finanzas", "/admin/auditoria", "/admin/equipo"

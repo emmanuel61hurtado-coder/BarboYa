@@ -34,12 +34,14 @@ export function AppLayout() {
       ? [
           { to: '/recibidos', label: 'Pedidos' },
           { to: '/productos', label: 'Productos' },
+          { to: '/reportes', label: 'Reportes' },
           { to: '/mi-comercio', label: 'Mi comercio' },
         ]
       : []),
     ...(user.role === 'COURIER'
       ? [
           { to: '/entregas', label: 'Entregas' },
+          { to: '/actividad', label: 'Actividad' },
           { to: '/verificacion', label: 'Verificación' },
         ]
       : []),
@@ -53,8 +55,10 @@ export function AppLayout() {
     { to: '/seguridad', label: 'Seguridad' },
     ...(staff
       ? [
+          { to: '/admin/panel', label: 'Panel' },
           { to: '/admin/usuarios', label: 'Usuarios' },
           { to: '/admin/pedidos', label: 'Pedidos' },
+          { to: '/admin/domiciliarios', label: 'Domiciliarios' },
           { to: '/admin/soporte', label: 'Casos' },
           { to: '/admin/calificaciones', label: 'Opiniones' },
           { to: '/admin/finanzas', label: 'Finanzas' },

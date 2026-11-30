@@ -6,6 +6,7 @@ export const TICKET_CATEGORY_LABELS: Record<TicketCategory, string> = {
   PAYMENT: 'Cobros o comisiones',
   ACCOUNT: 'Mi cuenta',
   PERSONAL_DATA: 'Mis datos personales',
+  DECISION_REVIEW: 'Revisar una decisión',
   OTHER: 'Otro',
 }
 

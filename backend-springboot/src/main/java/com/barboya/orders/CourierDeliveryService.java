@@ -134,6 +134,7 @@ public class CourierDeliveryService {
         order.setAssignedAt(clock.instant());
         order.setPickupCode(lifecycle.newPin());
         order.setPickupAttempts(0);
+        lifecycle.startService(order);
         lifecycle.record(order, business.getOwnerId(), courierId, "Domiciliario asignado");
         return view(orders.saveAndFlush(order));
     }
@@ -226,13 +227,18 @@ public class CourierDeliveryService {
     }
 
     private DeliveryOffer offer(CustomerOrder order, Business business, Geo.Point position, VehicleType vehicle) {
+        // Un pedido programado no se ofrece horas antes: dejaria ocupado a quien lo tome
+        if (order.getScheduledFor() != null
+                && clock.instant().isBefore(order.getScheduledFor().minus(Schedules.lead(business)))) {
+            return null;
+        }
         double toPickup = Geo.distanceKm(position, new Geo.Point(business.getLatitude(), business.getLongitude()));
         boolean tooFar = toPickup > settings.pickupRadiusKm()
                 || (vehicle == VehicleType.BICYCLE && toPickup + order.getDistanceKm() > settings.bicycleMaxKm());
         return tooFar ? null : new DeliveryOffer(order.getId(), order.getNumber(), order.getStatus(),
                 business.getName(), business.getAddress(), Geo.round(toPickup), order.getDistanceKm(),
                 order.getDeliveryFeeCop(), order.getCourierCommissionCop(), order.getSubtotalCop(),
-                order.getTotalCop());
+                order.getTotalCop(), order.getScheduledFor());
     }
 
     private void requireWithinDebtLimit(UUID courierId) {

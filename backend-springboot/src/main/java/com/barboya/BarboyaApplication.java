@@ -32,6 +32,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
                 "com.barboya.products",
                 "com.barboya.ratings",
                 "com.barboya.realtime",
+                "com.barboya.reports",
                 "com.barboya.security",
                 "com.barboya.support",
                 "com.barboya.users",

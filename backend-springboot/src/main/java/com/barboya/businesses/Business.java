@@ -58,6 +58,8 @@ public class Business {
     private String contactEmail;
     /** Maximo prometido entre el pedido y la entrega. */
     private Integer maxDeliveryMinutes;
+    /** Si recibe pedidos para mas tarde. */
+    private boolean scheduledOrders;
     private boolean pickupEnabled;
     private boolean deliveryEnabled;
     private int deliveryFeeCop;

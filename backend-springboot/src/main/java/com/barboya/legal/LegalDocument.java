@@ -6,8 +6,8 @@ package com.barboya.legal;
  * aceptacion y queda claro que aprobo cada quien.
  */
 public enum LegalDocument {
-    TERMS("terminos", "2026-11-borrador-2"),
-    PRIVACY("privacidad", "2026-11-borrador-2");
+    TERMS("terminos", "2026-11-borrador-3"),
+    PRIVACY("privacidad", "2026-11-borrador-3");
 
     private final String slug;
     private final String version;

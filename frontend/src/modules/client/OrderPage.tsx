@@ -95,8 +95,9 @@ function OrderView({ order }: { order: Order }) {
       )}
       {order.respondBy && (
         <Alert>
-          Si el comercio no confirma antes de las {formatTime(order.respondBy)}, el pedido se cancela solo y no pagas
-          nada.
+          Si el comercio no confirma antes{' '}
+          {order.scheduledFor ? `del ${formatDate(order.respondBy)}` : `de las ${formatTime(order.respondBy)}`}, el
+          pedido se cancela solo y no pagas nada.
         </Alert>
       )}
       {order.prepMinutes && order.status === 'PREPARING' && (

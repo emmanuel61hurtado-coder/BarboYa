@@ -97,6 +97,13 @@
             <version>1.78.1</version>
         </dependency>
 
+        <!-- Contratos inteligentes (solo redes de prueba) -->
+        <dependency>
+            <groupId>org.web3j</groupId>
+            <artifactId>core</artifactId>
+            <version>4.12.3</version>
+        </dependency>
+
         <!-- Correo, monitoreo y documentacion de la API -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

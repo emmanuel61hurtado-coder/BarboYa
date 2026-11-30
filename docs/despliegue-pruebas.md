@@ -92,6 +92,7 @@ Usa datos inventados y, si puedes, tres celulares.
 - [ ] Guardar una dirección estando en casa y usarla en otro pedido.
 - [ ] Revisar los documentos legales, registrarse aceptándolos y eliminar una cuenta de prueba.
 - [ ] Dejar vencer el plazo de entrega de un pedido y cancelarlo desde el cliente.
+- [ ] Como domiciliario, revisar «Actividad» después de varias entregas y comparar los tiempos con los reales.
 
 ## 7. Problemas frecuentes
 

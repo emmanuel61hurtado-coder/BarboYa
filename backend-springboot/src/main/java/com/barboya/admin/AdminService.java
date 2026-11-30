@@ -8,6 +8,8 @@ import com.barboya.auth.AuthSessionRepository;
 import com.barboya.common.ApiException;
 import com.barboya.common.ClientInfo;
 import com.barboya.common.Contacts;
+import com.barboya.config.LegalProperties;
+import com.barboya.notifications.MailRequested;
 import com.barboya.security.AuthUser;
 import com.barboya.users.ActivationRequirement;
 import com.barboya.users.Role;
@@ -15,6 +17,7 @@ import com.barboya.users.User;
 import com.barboya.users.UserRepository;
 import com.barboya.users.UserResponse;
 import com.barboya.users.UserStatus;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -34,9 +37,14 @@ public class AdminService {
     private final AuditService audit;
     private final List<ActivationRequirement> requirements;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
+    private final LegalProperties legal;
 
     public AdminService(UserRepository users, AuthSessionRepository sessions, PasswordEncoder encoder,
-                        AuditService audit, List<ActivationRequirement> requirements, Clock clock) {
+                        AuditService audit, List<ActivationRequirement> requirements, Clock clock,
+                        ApplicationEventPublisher events, LegalProperties legal) {
+        this.events = events;
+        this.legal = legal;
         this.requirements = requirements;
         this.users = users;
         this.sessions = sessions;
@@ -72,6 +80,12 @@ public class AdminService {
         target.setUpdatedAt(now);
         audit.record(AuditAction.USER_STATUS_CHANGED, actor.id(), targetId,
                 previous + " -> " + request.status() + ": " + request.reason().trim(), client);
+        if (request.status() == UserStatus.SUSPENDED && previous != UserStatus.SUSPENDED) {
+            String contact = legal.operatorEmail().isBlank() ? "respondiendo este correo" : legal.operatorEmail();
+            events.publishEvent(new MailRequested(target.getEmail(), "Tu cuenta de BarboYa fue suspendida",
+                    "Motivo: " + request.reason().trim()
+                            + "\n\nPuedes pedir que una persona revise la decision escribiendo a " + contact + "."));
+        }
         UserResponse response = UserResponse.from(users.saveAndFlush(target));
         if (request.status() == UserStatus.SUSPENDED) {
             sessions.revokeAll(targetId, now);

@@ -35,6 +35,7 @@ export interface BusinessInput {
   notificationAddress: string
   contactEmail: string
   maxDeliveryMinutes: number
+  scheduledOrders: boolean
 }
 
 export type Business = Omit<
@@ -88,6 +89,8 @@ export interface StoreSummary {
   courierDeliveryEnabled: boolean
   latitude: number | null
   longitude: number | null
+  /** Recibe pedidos para más tarde, aunque ahora esté cerrado por horario. */
+  acceptsScheduled: boolean
 }
 
 export interface MenuItem {
@@ -156,6 +159,8 @@ export interface Order {
   /** La comisión de quien consulta; nula para el cliente. */
   commissionCop: number | null
   createdAt: string
+  /** Hora elegida por el cliente; nula si es para ya. */
+  scheduledFor: string | null
   /** Hora límite prometida para la entrega. */
   deliverBy: string | null
   /** Si el cliente puede cancelarlo ahora mismo. */
@@ -176,6 +181,7 @@ export interface NewOrder {
   expectedTotalCop: number
   deliveryLatitude?: number
   deliveryLongitude?: number
+  scheduledFor?: string
 }
 
 export type ShopAction =

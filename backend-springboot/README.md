@@ -126,6 +126,8 @@ Base: `/api/v1`. Los errores usan `application/problem+json` con un campo `code`
 | `GET /legal`, `GET /legal/documents/{terminos,privacidad}` | Público |
 | `GET /legal/pending`, `POST /legal/acceptances` | Sesión |
 | `POST /account/delete` | Sesión (propia, con contraseña) |
+| `GET /courier/rules`, `GET /courier/service-report?month=AAAA-MM` | `COURIER` (propio) |
+| `GET /admin/couriers/activity?year&quarter` | `ADMIN`, `SUPERADMIN` |
 
 Toda ruta no declarada queda cerrada.
 
@@ -178,6 +180,8 @@ Ver la [revisión legal](../docs/revision-legal.md); nada de esto reemplaza a un
 - **Reclamos:** fecha límite de 15 días hábiles (10 para datos personales). Solo descuenta fines de semana, así que nunca cae después del plazo legal. La cola del equipo muestra primero lo que vence antes. No envía alertas.
 - **Eliminar cuenta:** reemplaza los datos personales, borra direcciones, documentos y ubicación y cierra las sesiones. Conserva pedidos (con su dirección), comisiones, casos, auditoría, autorizaciones y los datos de comercios. No se permite con pedidos en curso o deuda. El texto libre ya escrito (casos, opiniones) no se reescribe.
 - Falta definir plazos de conservación y borrado automático.
+- **Domiciliarios (Ley 2466):** el tiempo de servicio va desde que se toma un pedido hasta que deja de estar a cargo; el registro no se puede editar. Cada quien ve su reporte mensual y las reglas de asignación; el equipo, los activos por trimestre. **Un abogado debe confirmar que esa definición de «servicio efectivo» es la correcta.** No cubre afiliación, aportes ni registro ante MinTrabajo, y el reporte no se envía solo cada mes.
+- Una suspensión se avisa por correo con su motivo. La persona suspendida no puede usar Soporte: pide revisión por el correo del responsable, que se atiende por fuera de la plataforma.
 
 ## Verificación de domiciliarios
 

@@ -1,6 +1,7 @@
 import type { Order } from '../../services/api/commerce'
 import { FULFILLMENT_LABELS, ORDER_STATUS_LABELS, formatCop } from '../../utils/commerce'
 import { cn } from '../../utils/cn'
+import { formatDate } from '../../utils/labels'
 
 export function StatusBadge({ status }: { status: Order['status'] }) {
   const tone =
@@ -44,6 +45,9 @@ export function OrderSummary({ order }: { order: Order }) {
           <dd>{formatCop(order.totalCop)}</dd>
         </div>
       </dl>
+      {order.scheduledFor && (
+        <p className="font-semibold text-amber-300">Programado para: {formatDate(order.scheduledFor)}</p>
+      )}
       <p className="text-slate-400">
         {FULFILLMENT_LABELS[order.fulfillment]}
         {order.deliveryAddress && `: ${order.deliveryAddress}`}

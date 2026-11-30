@@ -37,7 +37,8 @@ public final class BusinessDtos {
             @DecimalMin("-180") @DecimalMax("180") Double longitude,
             @NotBlank @Size(min = 5, max = 200) String notificationAddress,
             @NotBlank @Email @Size(max = 254) String contactEmail,
-            @NotNull @Min(10) @Max(43200) Integer maxDeliveryMinutes) {
+            @NotNull @Min(10) @Max(43200) Integer maxDeliveryMinutes,
+            Boolean scheduledOrders) {
     }
 
     public record AcceptingRequest(@NotNull Boolean accepting) {
@@ -77,14 +78,14 @@ public final class BusinessDtos {
             String address, String phone, boolean pickupEnabled, boolean deliveryEnabled, int deliveryFeeCop,
             boolean acceptingOrders, boolean courierDeliveryEnabled, Double latitude, Double longitude,
             List<OpeningHours> hours, String notificationAddress, String contactEmail,
-            Integer maxDeliveryMinutes) {
+            Integer maxDeliveryMinutes, boolean scheduledOrders) {
 
         static BusinessResponse from(Business b) {
             return new BusinessResponse(b.getId(), b.getName(), b.getLegalName(), b.getNit(), b.getCategory(),
                     b.getDescription(), b.getAddress(), b.getPhone(), b.isPickupEnabled(), b.isDeliveryEnabled(),
                     b.getDeliveryFeeCop(), b.isAcceptingOrders(), b.isCourierDeliveryEnabled(),
                     b.getLatitude(), b.getLongitude(), b.schedule(), b.getNotificationAddress(), b.getContactEmail(),
-                    b.getMaxDeliveryMinutes());
+                    b.getMaxDeliveryMinutes(), b.isScheduledOrders());
         }
     }
 
@@ -103,13 +104,16 @@ public final class BusinessDtos {
     public record StoreSummary(
             UUID id, String name, Business.Category category, String description, String address,
             boolean pickupEnabled, boolean deliveryEnabled, int deliveryFeeCop, boolean open,
-            boolean courierDeliveryEnabled, Double latitude, Double longitude) {
+            boolean courierDeliveryEnabled, Double latitude, Double longitude, boolean acceptsScheduled) {
 
-        /** @param open si recibe pedidos en este momento */
-        static StoreSummary from(Business b, boolean open) {
+        /**
+         * @param open             si recibe pedidos en este momento
+         * @param acceptsScheduled si recibe pedidos para mas tarde, aunque ahora este cerrado por horario
+         */
+        static StoreSummary from(Business b, boolean open, boolean acceptsScheduled) {
             return new StoreSummary(b.getId(), b.getName(), b.getCategory(), b.getDescription(), b.getAddress(),
                     b.isPickupEnabled(), b.isDeliveryEnabled(), b.getDeliveryFeeCop(),
-                    open, b.isCourierDeliveryEnabled(), b.getLatitude(), b.getLongitude());
+                    open, b.isCourierDeliveryEnabled(), b.getLatitude(), b.getLongitude(), acceptsScheduled);
         }
     }
 

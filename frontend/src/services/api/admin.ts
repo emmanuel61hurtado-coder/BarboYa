@@ -21,6 +21,13 @@ export const adminApi = {
   order: async (id: string) => (await http.get<Order>(`/admin/orders/${id}`)).data,
   closeOrder: async (id: string, reason: string) =>
     (await http.post<Order>(`/admin/orders/${id}/close`, { reason })).data,
+  courierActivity: async (year: number, quarter: number) =>
+    (
+      await http.get<{
+        activeCouriers: number
+        couriers: { courierId: string; name: string; minutes: number; services: number }[]
+      }>('/admin/couriers/activity', { params: { year, quarter } })
+    ).data,
   createAdmin: async (data: NewAdmin) => (await http.post<User>('/admin/staff', data)).data,
   audit: async (page: number) =>
     (await http.get<Page<AuditEvent>>('/admin/audit', { params: { page, size: 30 } })).data,

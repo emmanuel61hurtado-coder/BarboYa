@@ -403,6 +403,36 @@ class CourierDeliveryTest extends CommerceFixtures {
     }
 
     @Test
+    void aScheduledOrderIsOfferedOnlyWhenItsTimeComesNear() throws Exception {
+        Shop shop = courierShop();
+        Map<String, Object> business = businessData("Programa con domiciliario " + UUID.randomUUID());
+        business.put("courierDeliveryEnabled", true);
+        business.put("latitude", LAT);
+        business.put("longitude", LNG);
+        business.put("scheduledOrders", true);
+        saveBusiness(shop.owner(), business).andExpect(status().isOk());
+        Account customer = register(Role.CUSTOMER);
+        Account courier = onlineCourier();
+        UUID product = addProduct(shop, "Cena", 10000, null);
+        Map<String, Object> data = courierOrder(shop, product, 2, 15000);
+        data.put("scheduledFor", clock.instant().plus(Duration.ofHours(6)).toString());
+        String id = placed(customer, data).get("id").asText();
+        merchantAction(shop, id, "accept", Map.of("prepMinutes", 20)).andExpect(status().isOk());
+
+        offers(courier).andExpect(jsonPath("$.length()").value(0));
+        act(courier, "offers/" + id + "/accept", Map.of())
+                .andExpect(jsonPath("$.code").value("OFFER_NOT_ELIGIBLE"));
+
+        // Falta menos que el plazo de entrega del comercio (60 minutos)
+        clock.advance(Duration.ofHours(5).plusMinutes(5));
+        Account later = account(login(courier.email(), PASSWORD, "a"));
+        presence(later, true, LAT, LNG).andExpect(status().isOk());
+        offers(later).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].scheduledFor").exists());
+        act(later, "offers/" + id + "/accept", Map.of()).andExpect(status().isOk());
+    }
+
+    @Test
     void anExpiredDocumentStopsNewAssignments() throws Exception {
         Shop shop = courierShop();
         Account courier = onlineCourier();

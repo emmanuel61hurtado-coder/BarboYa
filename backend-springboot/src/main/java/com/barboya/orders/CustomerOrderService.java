@@ -8,6 +8,7 @@ import com.barboya.common.ApiException;
 import com.barboya.common.Colombia;
 import com.barboya.common.Geo;
 import com.barboya.config.FinanceProperties;
+import com.barboya.config.OrderProperties;
 import com.barboya.finance.LedgerService;
 import com.barboya.notifications.MailRequested;
 import com.barboya.orders.OrderDtos.LineRequest;
@@ -57,12 +58,14 @@ public class CustomerOrderService {
     private final Clock clock;
     private final UserRepository users;
     private final ApplicationEventPublisher publisher;
+    private final OrderProperties rules;
 
     CustomerOrderService(OrderRepository orders, OrderItemRepository items, BusinessRepository businesses,
                          BusinessService businessService, ProductRepository products, DeliveryPricing pricing,
                          OrderLifecycle lifecycle, OrderViews views, LedgerService ledger,
                          FinanceProperties finance, Clock clock, UserRepository users,
-                         ApplicationEventPublisher publisher) {
+                         ApplicationEventPublisher publisher, OrderProperties rules) {
+        this.rules = rules;
         this.users = users;
         this.publisher = publisher;
         this.ledger = ledger;
@@ -95,7 +98,11 @@ public class CustomerOrderService {
         if (!business.isAcceptingOrders() || ledger.isOverLimit(business.getOwnerId())) {
             throw conflict("BUSINESS_CLOSED", "El comercio no esta recibiendo pedidos");
         }
-        if (!business.isOpenAt(clock.instant())) {
+        // Un pedido programado solo exige que el comercio abra a la hora elegida
+        Instant scheduledFor = request.scheduledFor();
+        if (scheduledFor != null) {
+            Schedules.require(business, scheduledFor, clock.instant());
+        } else if (!business.isOpenAt(clock.instant())) {
             throw conflict("OUTSIDE_HOURS", "El comercio esta cerrado a esta hora");
         }
         boolean offered = switch (request.fulfillment()) {
@@ -170,8 +177,10 @@ public class CustomerOrderService {
         order.setCourierCommissionCop(quote == null ? 0 : finance.courierCommission(fee));
         order.setDeliveryPin(lifecycle.newPin());
         // Sin plazo del comercio rige el maximo legal de 30 dias
-        order.setDeliverBy(now.plus(business.getMaxDeliveryMinutes() == null
+        order.setDeliverBy(scheduledFor != null ? scheduledFor : now.plus(business.getMaxDeliveryMinutes() == null
                 ? Duration.ofDays(30) : Duration.ofMinutes(business.getMaxDeliveryMinutes())));
+        order.setScheduledFor(scheduledFor);
+        order.setRespondBy(Schedules.respondBy(business, scheduledFor, now, rules.acceptTimeout()));
         if (quote != null) {
             order.setDeliveryLatitude(request.deliveryLatitude());
             order.setDeliveryLongitude(request.deliveryLongitude());
@@ -201,7 +210,8 @@ public class CustomerOrderService {
         body.append("Domicilio: $").append(order.getDeliveryFeeCop())
                 .append("\nTotal en pesos, impuestos incluidos: $").append(order.getTotalCop())
                 .append("\nPago: efectivo al recibir.")
-                .append("\nEntrega a mas tardar: ").append(DEADLINE.format(order.getDeliverBy()))
+                .append(order.getScheduledFor() == null ? "\nEntrega a mas tardar: " : "\nProgramado para: ")
+                .append(DEADLINE.format(order.getDeliverBy()))
                 .append(" (hora de Colombia). Si se vence, puedes cancelar el pedido.")
                 .append("\n\nEl comercio debe confirmarlo; el tiempo de preparacion aparece en BarboYa.")
                 .append("\nRetracto: 5 dias habiles, salvo las excepciones de ley (por ejemplo, alimentos ")

@@ -9,6 +9,7 @@ export type TicketCategory =
   | 'PAYMENT'
   | 'ACCOUNT'
   | 'PERSONAL_DATA'
+  | 'DECISION_REVIEW'
   | 'OTHER'
 export type TicketStatus = 'OPEN' | 'ANSWERED' | 'RESOLVED'
 

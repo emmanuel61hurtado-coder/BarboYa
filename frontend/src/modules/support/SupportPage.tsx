@@ -6,7 +6,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import type { z } from 'zod'
 import { TicketCategory, supportApi } from '../../services/api/support'
 import { useSubmit } from '../../hooks/useSubmit'
-import { ticketSchema } from '../../validations/support'
+import { TICKET_CATEGORIES, ticketSchema } from '../../validations/support'
 import { SelectField, TextAreaField, TextField } from '../../components/ui/field'
 import { Button } from '../../components/ui/button'
 import { Card, ErrorAlert, Pager } from '../../components/ui/surface'
@@ -18,6 +18,8 @@ import { TicketBadge } from './TicketThread'
 export function SupportPage() {
   const [params] = useSearchParams()
   const orderId = params.get('pedido') ?? undefined
+  // Un enlace puede abrir el formulario con el tema ya elegido
+  const topic = TICKET_CATEGORIES.find((value) => value === params.get('tema'))
   const [page, setPage] = useState(0)
   const tickets = useQuery({
     queryKey: ['support', 'mine', page],
@@ -29,7 +31,12 @@ export function SupportPage() {
   return (
     <>
       <h1 className="text-2xl font-display font-black">Soporte</h1>
-      <NewTicketForm key={orderId ?? ''} orderId={orderId} orderNumber={params.get('numero')} />
+      <NewTicketForm
+        key={`${orderId ?? ''}${topic ?? ''}`}
+        orderId={orderId}
+        orderNumber={params.get('numero')}
+        topic={topic}
+      />
       <Card title="Mis casos">
         <ErrorAlert error={tickets.error} />
         {tickets.data?.total === 0 && <p className="text-sm text-slate-400">No has abierto ningún caso.</p>}
@@ -57,12 +64,16 @@ export function SupportPage() {
   )
 }
 
-function NewTicketForm({ orderId, orderNumber }: { orderId?: string; orderNumber: string | null }) {
+function NewTicketForm({ orderId, orderNumber, topic }: {
+  orderId?: string
+  orderNumber: string | null
+  topic?: TicketCategory
+}) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const form = useForm<z.infer<typeof ticketSchema>>({
     resolver: zodResolver(ticketSchema),
-    defaultValues: { category: orderId ? 'ORDER_PROBLEM' : 'ACCOUNT', subject: '', message: '' },
+    defaultValues: { category: topic ?? (orderId ? 'ORDER_PROBLEM' : 'ACCOUNT'), subject: '', message: '' },
   })
   const { submit, error, sending } = useSubmit(form, async (values) => {
     const created = await supportApi.open({ ...values, orderId })

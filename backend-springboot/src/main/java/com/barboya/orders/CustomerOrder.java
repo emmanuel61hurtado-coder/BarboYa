@@ -74,6 +74,10 @@ public class CustomerOrder {
     private Instant deliveredAt;
     /** Pasada esta hora sin entregar, el cliente puede terminar el pedido. */
     private Instant deliverBy;
+    /** Hora elegida por el cliente; nula si es para ya. */
+    private Instant scheduledFor;
+    /** Limite del comercio para responder. */
+    private Instant respondBy;
 
     private UUID courierId;
     private Double deliveryLatitude;

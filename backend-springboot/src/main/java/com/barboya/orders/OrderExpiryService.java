@@ -7,7 +7,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
-import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -34,7 +33,8 @@ public class OrderExpiryService {
 
     @Transactional(readOnly = true)
     public List<UUID> overdue() {
-        return orders.findIdsCreatedBefore(OrderStatus.PLACED, cutoff(), PageRequest.of(0, 100));
+        return orders.findIdsDueBefore(OrderStatus.PLACED, clock.instant(),
+                clock.instant().minus(settings.acceptTimeout()), PageRequest.of(0, 100));
     }
 
     /**
@@ -44,16 +44,13 @@ public class OrderExpiryService {
     @Transactional
     public boolean expire(UUID orderId) {
         CustomerOrder order = orders.lockById(orderId).orElse(null);
-        if (order == null || order.getStatus() != OrderStatus.PLACED || !order.getCreatedAt().isBefore(cutoff())) {
+        if (order == null || order.getStatus() != OrderStatus.PLACED
+                || !clock.instant().isAfter(OrderRules.respondBy(order, settings.acceptTimeout()))) {
             return false;
         }
         UUID merchant = businesses.findById(order.getBusinessId()).orElseThrow().getOwnerId();
         lifecycle.releaseStock(order);
         lifecycle.move(order, OrderStatus.CANCELLED, merchant, null, REASON);
         return true;
-    }
-
-    private Instant cutoff() {
-        return clock.instant().minus(settings.acceptTimeout());
     }
 }

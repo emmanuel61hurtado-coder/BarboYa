@@ -129,6 +129,9 @@ function Offer({ offer, taking, onTake }: { offer: DeliveryOffer; taking: boolea
         A {km(offer.pickupDistanceKm)} del comercio · {km(offer.deliveryDistanceKm)} hasta el cliente ·{' '}
         {ORDER_STATUS_LABELS[offer.status]}
       </p>
+      {offer.scheduledFor && (
+        <p className="text-sm font-semibold text-amber-300">Programado para: {formatDate(offer.scheduledFor)}</p>
+      )}
       <p className="text-sm">
         Pagas {formatCop(offer.payAtPickupCop)} al comercio y cobras {formatCop(offer.collectCop)} al cliente.
       </p>
@@ -159,6 +162,9 @@ function ActiveDelivery({ order, position }: { order: Order; position: Point | n
         <StatusBadge status={order.status} />
       </div>
       <Map markers={markers} />
+      {order.scheduledFor && (
+        <p className="text-sm font-semibold text-amber-300">Programado para: {formatDate(order.scheduledFor)}</p>
+      )}
       <dl className="grid gap-3 sm:grid-cols-2 text-sm">
         <div>
           <dt className="text-xs text-slate-500">Recoge en</dt>

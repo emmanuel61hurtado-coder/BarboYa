@@ -54,6 +54,8 @@ No se pueden ofrecer bebidas alcohólicas, tabaco, cigarrillos electrónicos ni 
 
 - Deben mantener vigentes su documento, licencia y seguro obligatorio cuando el vehículo los exija, y cumplir las normas de tránsito.
 - La plataforma ofrece pedidos a quienes estén verificados, conectados, con ubicación reciente y cerca del comercio; en bicicleta se limita la distancia del recorrido. Puedes pedir que una persona revise cualquier decisión automática que te afecte.
+- En «Actividad» cada domiciliario consulta las reglas con que se le ofrecen pedidos y su reporte mensual de tiempo de servicio, contado desde que toma un pedido hasta que lo entrega, falla, se cancela o lo suelta.
+- Una suspensión se comunica por correo con su motivo.
 - No se exige exclusividad.
 - PENDIENTE: modalidad de vinculación, aportes a seguridad social y demás condiciones exigidas por la Ley 2466 de 2025, que debe definir un abogado antes de vincular domiciliarios.
 

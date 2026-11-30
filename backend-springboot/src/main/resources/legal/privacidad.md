@@ -14,6 +14,7 @@ Versión {{version}}. Vigente desde su publicación.
 - Datos del comercio (nombre o razón social, documento o NIT, dirección, teléfono y correo): registro exigido por la ley, que se muestra a los compradores.
 - Domiciliarios: número de documento, vehículo, placa, copias de documentos, foto del rostro y última ubicación mientras estén conectados: verificar identidad y habilitación, y asignar entregas.
 - Fotos de la entrega: dejar constancia.
+- Tiempo de servicio de domiciliarios: horas en que cada uno tuvo pedidos a su cargo, para sus reportes y las obligaciones laborales y de seguridad social.
 - Dirección IP, tipo de navegador y registro de accesos: seguridad y prevención de fraude.
 
 ## 3. Datos sensibles

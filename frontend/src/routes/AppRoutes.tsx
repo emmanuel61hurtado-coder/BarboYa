@@ -28,6 +28,10 @@ import { TicketPage } from '../modules/support/TicketPage'
 import { OrdersPage } from '../modules/admin/OrdersPage'
 import { SupportQueuePage } from '../modules/admin/SupportQueuePage'
 import { SupportTicketPage } from '../modules/admin/SupportTicketPage'
+import { ActivityPage } from '../modules/couriers/ActivityPage'
+import { CouriersReportPage } from '../modules/admin/CouriersReportPage'
+import { ShopReportPage } from '../modules/reports/ShopReportPage'
+import { PlatformReportPage } from '../modules/reports/PlatformReportPage'
 import { LegalPage } from '../modules/legal/LegalPage'
 import { MyRatingsPage } from '../modules/ratings/MyRatingsPage'
 import { RatingsModerationPage } from '../modules/admin/RatingsModerationPage'
@@ -82,11 +86,13 @@ export function AppRoutes() {
           <Route element={<Allow roles={['RESTAURANT', 'STORE']} />}>
             <Route path="/recibidos" element={<OrderBoardPage />} />
             <Route path="/productos" element={<ProductsPage />} />
+            <Route path="/reportes" element={<ShopReportPage />} />
             <Route path="/mi-comercio" element={<BusinessPage />} />
           </Route>
           <Route element={<Allow roles={['COURIER']} />}>
             <Route path="/verificacion" element={<VerificationPage />} />
             <Route path="/entregas" element={<DeliveriesPage />} />
+            <Route path="/actividad" element={<ActivityPage />} />
           </Route>
           <Route element={<Allow roles={['RESTAURANT', 'STORE', 'COURIER']} />}>
             <Route path="/comisiones" element={<MyAccountPage />} />
@@ -94,7 +100,9 @@ export function AppRoutes() {
           </Route>
           <Route element={<Allow roles={['ADMIN', 'SUPERADMIN']} />}>
             <Route path="/admin/finanzas" element={<AdminFinancePage />} />
+            <Route path="/admin/panel" element={<PlatformReportPage />} />
             <Route path="/admin/pedidos" element={<OrdersPage />} />
+            <Route path="/admin/domiciliarios" element={<CouriersReportPage />} />
             <Route path="/admin/soporte" element={<SupportQueuePage />} />
             <Route path="/admin/soporte/:id" element={<SupportTicketPage />} />
             <Route path="/admin/calificaciones" element={<RatingsModerationPage />} />

@@ -31,7 +31,9 @@ public class Ticket {
         PAYMENT,
         ACCOUNT,
         OTHER,
-        PERSONAL_DATA;
+        PERSONAL_DATA,
+        /** Pedir que una persona revise una decision que afecta a quien escribe. */
+        DECISION_REVIEW;
 
         /** Dias habiles para responder: las consultas de datos personales tienen el plazo mas corto. */
         int businessDays() {
