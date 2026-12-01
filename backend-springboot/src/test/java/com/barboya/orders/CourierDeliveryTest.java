@@ -446,7 +446,7 @@ class CourierDeliveryTest extends CommerceFixtures {
 
     @Test
     void otherRolesCannotActAsCouriers() throws Exception {
-        for (Role role : new Role[]{Role.CUSTOMER, Role.RESTAURANT, Role.MOTO_DRIVER}) {
+        for (Role role : new Role[]{Role.CUSTOMER, Role.RESTAURANT, Role.STORE}) {
             Account actor = register(role);
             offers(actor).andExpect(status().isForbidden());
             mvc.perform(post("/api/v1/courier/offers/" + UUID.randomUUID() + "/accept")

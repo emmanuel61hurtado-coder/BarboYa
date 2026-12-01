@@ -52,18 +52,13 @@ export function RegisterPage() {
   )
   const { errors } = form.formState
   const role = form.watch('role')
-  const transport = role === 'MOTO_DRIVER' || role === 'CAR_DRIVER'
-  // El transporte de pasajeros solo aparece si el servidor lo tiene habilitado
-  const roles = registerSchema.shape.role.options.filter(
-    (option) => legal.data?.driverRegistration || (option !== 'MOTO_DRIVER' && option !== 'CAR_DRIVER'),
-  )
 
   return (
     <Card title="Crear cuenta">
       <ErrorAlert error={error ?? legal.error} />
       <form onSubmit={submit} noValidate className="space-y-4">
         <SelectField label="Tipo de cuenta" error={errors.role?.message} {...form.register('role')}>
-          {roles.map((option) => (
+          {registerSchema.shape.role.options.map((option) => (
             <option key={option} value={option}>
               {ROLE_LABELS[option]}
             </option>
@@ -72,7 +67,6 @@ export function RegisterPage() {
         {role !== 'CUSTOMER' && (
           <Alert variant="warning">
             Tu cuenta quedará pendiente hasta que una persona la revise.
-            {transport && ' Registrarte no significa que esta modalidad de transporte ya esté habilitada.'}
           </Alert>
         )}
         <TextField label="Nombre completo" autoComplete="name" error={errors.fullName?.message} {...form.register('fullName')} />

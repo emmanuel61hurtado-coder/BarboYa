@@ -4,6 +4,37 @@ import type { Order } from './commerce'
 
 const { http } = apiClient
 
+export interface ChainAnchor {
+  id: string
+  kind: 'ORDER_DELIVERED' | 'RATING' | 'RATING_VISIBILITY'
+  status: 'PENDING' | 'SENT' | 'CONFIRMED' | 'FAILED'
+  txHash: string | null
+  lastError: string | null
+  createdAt: string
+}
+
+export interface PricingRules {
+  nightPercent: number
+  nightFrom: number
+  nightTo: number
+  demandPercent: number
+  demandMinWaiting: number
+  weatherPercent: number
+  weatherUntil: string | null
+  maxTotalPercent: number
+}
+
+export type PricingChange = Omit<PricingRules, 'weatherUntil' | 'maxTotalPercent'> & { weatherHours: number }
+
+export interface ChainOverview {
+  enabled: boolean
+  pending: number
+  sent: number
+  confirmed: number
+  failed: number
+  recent: ChainAnchor[]
+}
+
 export interface NewAdmin {
   fullName: string
   email: string
@@ -28,6 +59,12 @@ export const adminApi = {
         couriers: { courierId: string; name: string; minutes: number; services: number }[]
       }>('/admin/couriers/activity', { params: { year, quarter } })
     ).data,
+  chain: async () => (await http.get<ChainOverview>('/admin/blockchain')).data,
+  retryAnchor: async (id: string) => (await http.post<ChainAnchor>(`/admin/blockchain/${id}/retry`)).data,
+  resetMfa: async (id: string, reason: string) =>
+    void (await http.post(`/admin/users/${id}/mfa/reset`, { reason })),
+  pricing: async () => (await http.get<PricingRules>('/admin/pricing')).data,
+  changePricing: async (change: PricingChange) => (await http.put<PricingRules>('/admin/pricing', change)).data,
   createAdmin: async (data: NewAdmin) => (await http.post<User>('/admin/staff', data)).data,
   audit: async (page: number) =>
     (await http.get<Page<AuditEvent>>('/admin/audit', { params: { page, size: 30 } })).data,

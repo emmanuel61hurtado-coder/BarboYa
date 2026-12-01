@@ -4,12 +4,15 @@ import com.barboya.addresses.AddressService;
 import com.barboya.audit.AuditAction;
 import com.barboya.audit.AuditService;
 import com.barboya.auth.AuthSessionRepository;
+import com.barboya.auth.MfaService;
 import com.barboya.businesses.BusinessService;
 import com.barboya.common.ApiException;
 import com.barboya.common.ClientInfo;
 import com.barboya.couriers.CourierService;
 import com.barboya.finance.LedgerService;
+import com.barboya.notifications.NotificationService;
 import com.barboya.orders.OrderAccess;
+import com.barboya.safety.SafetyService;
 import com.barboya.users.User;
 import com.barboya.users.UserRepository;
 import com.barboya.users.UserStatus;
@@ -42,11 +45,18 @@ public class AccountDeletionService {
     private final PasswordEncoder encoder;
     private final AuditService audit;
     private final Clock clock;
+    private final MfaService mfa;
+    private final NotificationService notifications;
+    private final SafetyService safety;
 
     public AccountDeletionService(UserRepository users, OrderAccess orders, LedgerService ledger,
                                   AddressService addresses, CourierService couriers, BusinessService businesses,
                                   AuthSessionRepository sessions, PasswordEncoder encoder, AuditService audit,
-                                  Clock clock) {
+                                  Clock clock, MfaService mfa, NotificationService notifications,
+                                  SafetyService safety) {
+        this.safety = safety;
+        this.notifications = notifications;
+        this.mfa = mfa;
         this.users = users;
         this.orders = orders;
         this.ledger = ledger;
@@ -74,6 +84,9 @@ public class AccountDeletionService {
         addresses.removeAll(userId);
         couriers.forget(userId);
         businesses.closeFor(userId);
+        mfa.forget(userId);
+        safety.forget(userId);
+        notifications.forget(userId);
 
         String token = userId.toString().replace("-", "");
         user.setFullName("Cuenta eliminada");

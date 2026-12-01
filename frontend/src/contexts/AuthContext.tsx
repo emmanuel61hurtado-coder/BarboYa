@@ -13,7 +13,7 @@ type State =
 interface AuthContextValue {
   state: State
   retry: () => void
-  signIn: (identifier: string, password: string) => Promise<void>
+  signIn: (identifier: string, password: string, code?: string) => Promise<void>
   signUp: (data: Registration) => Promise<void>
   signOut: () => Promise<void>
   reloadUser: () => Promise<void>
@@ -60,7 +60,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     () => ({
       state,
       retry: () => void restore(),
-      signIn: async (identifier, password) => show(await authApi.login(identifier, password)),
+      signIn: async (identifier, password, code) => show(await authApi.login(identifier, password, code)),
       signUp: async (data) => show(await authApi.register(data)),
       signOut: async () => {
         await authApi.logout()

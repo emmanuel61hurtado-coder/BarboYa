@@ -25,3 +25,25 @@ export function summarize(menu: MenuItem[], cart: Cart, fulfillment: Fulfillment
   const feeCop = fulfillment === 'PICKUP' ? 0 : deliveryFeeCop
   return { lines, subtotalCop, feeCop, totalCop: subtotalCop + feeCop }
 }
+
+/** Un carrito por comercio, por persona, mientras dure la pestaña. Solo identificadores y cantidades. */
+const storageKey = (userId: string) => `barboya-carts-${userId}`
+
+export function loadCarts(userId: string): Record<string, Cart> {
+  try {
+    return JSON.parse(sessionStorage.getItem(storageKey(userId)) ?? '{}') as Record<string, Cart>
+  } catch {
+    return {}
+  }
+}
+
+export function saveCart(userId: string, businessId: string, cart: Cart) {
+  const carts = loadCarts(userId)
+  if (Object.keys(cart).length) carts[businessId] = cart
+  else delete carts[businessId]
+  try {
+    sessionStorage.setItem(storageKey(userId), JSON.stringify(carts))
+  } catch {
+    // Sin almacenamiento el carrito dura mientras la pantalla esté abierta
+  }
+}

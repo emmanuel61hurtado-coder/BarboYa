@@ -15,5 +15,6 @@ target/
 treasury*
 # Documentos subidos (datos personales): nunca al repositorio
 backend-springboot/data/
-# Build de la interfaz v1 (el dist/ actual si se versiona)
+# Interfaz compilada
 dist-v1/
+frontend/dist/

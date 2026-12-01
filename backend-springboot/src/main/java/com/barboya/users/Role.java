@@ -3,8 +3,6 @@ package com.barboya.users;
 public enum Role {
     CUSTOMER,
     COURIER,
-    MOTO_DRIVER,
-    CAR_DRIVER,
     RESTAURANT,
     STORE,
     ADMIN,

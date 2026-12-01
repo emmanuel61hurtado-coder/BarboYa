@@ -23,6 +23,25 @@ jobs:
       - name: Compilar y probar
         run: mvn -B verify
 
+  contratos-ci:
+    name: Contratos inteligentes y su conexion con la API
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Pruebas de los contratos
+        working-directory: contracts
+        run: npm ci --no-fund --no-audit && npm test
+      - name: API contra una red local
+        run: bash scripts/probar-blockchain.sh
+
   frontend-ci:
     runs-on: ubuntu-latest
     defaults:
@@ -38,16 +57,14 @@ jobs:
       - run: npm ci
       - name: Pruebas
         run: npm test
-      - name: Compilar los dos modos
-        run: |
-          npm run build
-          npm run build:v1
+      - name: Compilar
+        run: npm run build
 
-  imagen-pruebas:
+  imagen:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Construir y levantar el entorno de pruebas
+      - name: Construir y levantar la aplicacion
         run: |
           {
             echo "DB_PASSWORD=$(openssl rand -hex 16)"
@@ -55,7 +72,7 @@ jobs:
             echo "FILES_KEY=$(openssl rand -base64 32)"
           } > .env.ci
           printf 'services:\n  app:\n    ports: ["8081:8081"]\n' > compose.ci.yml
-          docker compose --env-file .env.ci -f docker-compose.pruebas.yml -f compose.ci.yml \
+          docker compose --env-file .env.ci -f docker-compose.yml -f compose.ci.yml \
             up -d --build --wait --wait-timeout 240
       - name: Comprobar el despliegue
         run: |
@@ -64,25 +81,4 @@ jobs:
           sh scripts/verificar-despliegue.sh http://localhost:8081 pruebas.example.co
       - name: Registros si algo falla
         if: failure()
-        run: docker compose --env-file .env.ci -f docker-compose.pruebas.yml logs --tail 200
-
-  backend-ci:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ./backend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: backend/requirements.txt
-      - name: Instalar dependencias
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-      - name: Ruff Check
-        run: ruff check .
-      - name: Run Tests
-        run: pytest
+        run: docker compose --env-file .env.ci -f docker-compose.yml logs --tail 200

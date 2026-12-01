@@ -3,8 +3,6 @@
 export type Role =
   | 'CUSTOMER'
   | 'COURIER'
-  | 'MOTO_DRIVER'
-  | 'CAR_DRIVER'
   | 'RESTAURANT'
   | 'STORE'
   | 'ADMIN'
@@ -23,6 +21,7 @@ export interface User {
   status: UserStatus
   emailVerified: boolean
   createdAt: string
+  mfaEnabled: boolean
 }
 
 export interface TokenResponse {

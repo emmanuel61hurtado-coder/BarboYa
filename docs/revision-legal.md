@@ -30,6 +30,8 @@ Referencia de multas: el Estatuto del Consumidor (art. 61) y la ley de datos (ar
 
 ## 1-bis. Cambios aplicados después de esta revisión
 
+**30 de noviembre de 2026:** se retiraron del proyecto la app anterior, el transporte de pasajeros, los envíos entre personas, las recargas con criptomonedas y las rebajas de productos. Las secciones sobre ellos quedan como antecedente. La app anterior sigue publicada hasta que se reemplace ([despliegue.md](despliegue.md)): antes hay que devolver los saldos de repartidores y custodiar su base de datos.
+
 Hechos en el código; **entran en servicio solo cuando subas los cambios y se despliegue**. Las secciones siguientes describen cómo estaba el código antes.
 
 | Cambio | Alcance |
@@ -42,9 +44,10 @@ Hechos en el código; **entran en servicio solo cuando subas los cambios y se de
 | Plazo máximo de entrega informado antes de comprar y cancelación por retraso (art. 50 c y h) | Versión nueva |
 | Fecha límite en cada reclamo (15 días hábiles; 10 en datos personales) y categoría de datos personales | Versión nueva; sin alertas automáticas |
 | Eliminación de cuenta por su titular, conservando la prueba de las operaciones | Versión nueva |
+| Fuentes de letra servidas por la propia aplicación (ya no se piden a Google) y título sin oferta de transporte | Ambas versiones |
 | Domiciliarios: reporte mensual de tiempo de servicio, activos por trimestre, reglas de asignación visibles, solicitud de revisión y aviso de suspensión con motivo | Versión nueva; la definición de servicio efectivo está por confirmar |
 
-**Sigue pendiente:** datos del responsable y revisión de los documentos por un abogado; plazos de conservación y borrado automático; devolución de dinero cuando existan pagos en línea; contrato de domiciliarios, aportes a seguridad social, registro ante MinTrabajo y revisión técnico-mecánica; fuentes alojadas en el propio servidor; y en la app actual, términos y política publicados, autorización registrada y las cuentas y datos ya recogidos sin esa autorización.
+**Sigue pendiente:** datos del responsable y revisión de los documentos por un abogado; plazos de conservación y borrado automático; devolución de dinero cuando existan pagos en línea; contrato de domiciliarios, aportes a seguridad social, registro ante MinTrabajo y revisión técnico-mecánica; y en la app actual, términos y política publicados, autorización registrada y las cuentas y datos ya recogidos sin esa autorización.
 
 ## 2. Lo urgente: la aplicación que está funcionando
 
@@ -163,6 +166,7 @@ Nunca guardar datos personales en una cadena de bloques: no se podrían borrar.
 - **Recibir dinero de los comercios** (pago en línea con dispersión): hacerlo mediante una pasarela o agregador autorizado. Actuar como agregador implica el Decreto 1692 de 2020, con registro ante la Superfinanciera y fondos en entidades vigiladas **[Secundaria]**. Captar dinero del público está reservado a entidades vigiladas **[Por confirmar]**.
 - **Billetera de clientes**: no implementarla sin concepto.
 - **Contratos inteligentes**: un depósito en garantía implica custodiar valor y convertir pesos en activos digitales. Solo en red de pruebas hasta tener concepto.
+  - En el código: apagados por defecto y limitados a la red local. La app solo escribiría constancias de entregas y calificaciones como resúmenes con sal; los contratos de dinero no están conectados. **Antes de usar una red pública**: concepto sobre si esos resúmenes son datos personales, cómo atender la supresión sobre un registro que no se puede borrar, y actualizar la política de datos (hoy afirma que no se publican datos personales en cadenas de bloques).
 - **Prevención de lavado de activos** (SAGRILAFT): aplica a sociedades sobre ciertos topes **[Por confirmar]**.
 
 ## 9. Empresa e impuestos (para el contador)

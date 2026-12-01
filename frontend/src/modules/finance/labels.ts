@@ -5,6 +5,7 @@ export const MOVEMENT_LABELS: Record<MovementKind, string> = {
   PAYMENT: 'Pago recibido',
   ADJUSTMENT: 'Deuda perdonada',
   REVERSAL: 'Reversión',
+  RETURN: 'Comisión abonada por devolución',
 }
 
 export const METHOD_LABELS: Record<PaymentChannel, string> = {

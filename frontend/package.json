@@ -5,13 +5,16 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "tsc && vite build --outDir dist-v1",
     "preview": "vite preview",
-    "dev:v1": "vite --mode v1",
-    "build:v1": "tsc && vite build --mode v1 --outDir dist-v1",
+    "dev:v1": "vite",
+    "build:v1": "npm run build",
     "test": "node scripts/test.mjs"
   },
   "dependencies": {
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@fontsource/outfit": "^5.3.0",
+    "@fontsource/rajdhani": "^5.3.0",
     "@hookform/resolvers": "^5.9.2",
     "@radix-ui/react-label": "^2.1.17",
     "@radix-ui/react-slot": "^1.5.0",
@@ -22,6 +25,7 @@
     "clsx": "^2.1.1",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.344.0",
+    "qrcode-generator": "^2.0.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-hook-form": "^7.92.0",

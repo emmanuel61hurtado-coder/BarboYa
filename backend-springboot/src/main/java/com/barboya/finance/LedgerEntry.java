@@ -24,7 +24,9 @@ public class LedgerEntry {
         COMMISSION,
         PAYMENT,
         ADJUSTMENT,
-        REVERSAL
+        REVERSAL,
+        /** Comision abonada por una devolucion que el cliente confirmo. */
+        RETURN
     }
 
     /** Como recibio BarboYa un pago registrado a mano. */

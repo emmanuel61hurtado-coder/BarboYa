@@ -28,8 +28,8 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.format.DateTimeFormatter;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -121,7 +121,7 @@ public class CustomerOrderService {
                         "Marca en el mapa el punto de entrega");
             }
             quote = pricing.quote(business,
-                    new Geo.Point(request.deliveryLatitude(), request.deliveryLongitude()));
+                    new Geo.Point(request.deliveryLatitude(), request.deliveryLongitude()), scheduledFor);
         }
         String address = request.deliveryAddress() == null ? "" : request.deliveryAddress().trim();
         if (delivery && address.length() < 5) {
@@ -140,7 +140,6 @@ public class CustomerOrderService {
         Instant now = clock.instant();
         CustomerOrder order = CustomerOrder.create(customerId, business.getId(), idempotencyKey, now);
         List<OrderItem> lines = new ArrayList<>();
-        LocalDate today = Colombia.today(clock);
         long subtotal = 0;
         for (LineRequest line : request.items()) {
             Product product = catalog.get(line.productId());
@@ -152,8 +151,7 @@ public class CustomerOrderService {
             }
             product.take(line.quantity());
             product.setUpdatedAt(now);
-            // El precio del dia: una promocion vencida ya no aplica
-            int price = product.priceOn(today);
+            int price = product.getPriceCop();
             subtotal += (long) price * line.quantity();
             if (subtotal > MAX_TOTAL_COP) {
                 throw conflict("ORDER_TOO_LARGE", "El pedido supera el valor maximo permitido");
@@ -189,8 +187,34 @@ public class CustomerOrderService {
         CustomerOrder saved = orders.saveAndFlush(order);
         items.saveAll(lines);
         lifecycle.record(saved, business.getOwnerId(), customerId, null);
+        lifecycle.announce(saved, business.getOwnerId(), customerId, false);
         confirmByMail(saved, lines, business);
         return view(saved);
+    }
+
+    /**
+     * Varios comercios a la vez: se crean todos los pedidos o ninguno. Cada uno sigue
+     * por separado, con su domicilio, su PIN y su pago.
+     */
+    public List<OrderResponse> placeAll(UUID customerId, String idempotencyKey, List<PlaceOrderRequest> requests) {
+        if (requests.stream().map(PlaceOrderRequest::businessId).distinct().count() != requests.size()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "DUPLICATE_BUSINESS",
+                    "Cada comercio debe aparecer una sola vez");
+        }
+        // Siempre en el mismo orden: dos compras simultaneas no se bloquean entre si
+        List<PlaceOrderRequest> ordered = requests.stream()
+                .sorted(Comparator.comparing(PlaceOrderRequest::businessId))
+                .toList();
+        List<OrderResponse> created = new ArrayList<>();
+        for (PlaceOrderRequest request : ordered) {
+            try {
+                created.add(place(customerId, idempotencyKey + "-" + created.size(), request));
+            } catch (ApiException ex) {
+                String name = businesses.findById(request.businessId()).map(Business::getName).orElse("Comercio");
+                throw new ApiException(ex.status(), ex.code(), name + ": " + ex.getMessage());
+            }
+        }
+        return created;
     }
 
     /** Acuse de recibo con lo que se compro, a quien y como reclamar. */

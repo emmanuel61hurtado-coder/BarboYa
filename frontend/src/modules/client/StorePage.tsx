@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { z } from 'zod'
 import { NewOrder, Store, catalogApi, orderApi } from '../../services/api/commerce'
 import { useSubmit } from '../../hooks/useSubmit'
@@ -11,14 +11,15 @@ import { SelectField, TextField } from '../../components/ui/field'
 import { Button } from '../../components/ui/button'
 import { Alert, Card, ErrorAlert } from '../../components/ui/surface'
 import { CATEGORY_LABELS, FULFILLMENT_LABELS, formatCop } from '../../utils/commerce'
-import { Cart, setQuantity, summarize } from './cart'
+import { Cart, loadCarts, saveCart, setQuantity, summarize } from './cart'
+import { useCurrentUser } from '../../contexts/AuthContext'
 import { LocationPicker } from '../../components/map/Map'
 import type { Point } from '../../utils/geo'
 import { ratingApi } from '../../services/api/ratings'
 import { formatRating } from '../ratings/format'
 import { ReviewList } from '../ratings/ReviewList'
 import { DAY_LABELS, describeDay, toWeek } from '../../utils/hours'
-import { formatDay, formatMinutes, fromColombiaInput } from '../../utils/dates'
+import { formatMinutes, fromColombiaInput } from '../../utils/dates'
 import { ScheduleChoice } from './ScheduleChoice'
 import { SaveAddress, SavedAddressSelect } from './CheckoutAddresses'
 
@@ -92,7 +93,14 @@ function SellerCard({ seller }: { seller: Store['seller'] }) {
 
 function StoreView({ store }: { store: Store }) {
   const { business, products } = store
-  const [cart, setCart] = useState<Cart>({})
+  const userId = useCurrentUser().id
+  const [cart, setCartState] = useState<Cart>(() => loadCarts(userId)[business.id] ?? {})
+  // Se conserva al cambiar de comercio, para pedir en varios a la vez
+  const setCart = (next: Cart) => {
+    setCartState(next)
+    saveCart(userId, business.id, next)
+  }
+  const others = Object.keys(loadCarts(userId)).filter((id) => id !== business.id).length
   const categories = [...new Set(products.map((p) => p.category))]
 
   return (
@@ -105,6 +113,14 @@ function StoreView({ store }: { store: Store }) {
         {business.description && <p className="text-sm text-slate-400">{business.description}</p>}
         <Schedule hours={store.hours} />
       </header>
+      {others > 0 && (
+        <Alert>
+          Tienes productos de {others === 1 ? 'otro comercio' : `otros ${others} comercios`}.{' '}
+          <Link to="/carrito" className="font-semibold underline">
+            Ver el carrito y pedir todo junto
+          </Link>
+        </Alert>
+      )}
       {!business.open && (
         <Alert variant="warning">
           {business.acceptsScheduled
@@ -136,20 +152,8 @@ function StoreView({ store }: { store: Store }) {
                           <p className="text-sm font-semibold">{product.name}</p>
                           {product.description && <p className="text-xs text-slate-500">{product.description}</p>}
                           <p className="text-sm text-sky-300">
-                            {product.regularPriceCop !== null && (
-                              <del className="mr-2 text-slate-500">
-                                <span className="sr-only">Antes </span>
-                                {formatCop(product.regularPriceCop)}
-                              </del>
-                            )}
                             {formatCop(product.priceCop)}
                           </p>
-                          {product.promoEndsOn && (
-                            <p className="text-xs text-amber-300">
-                              Oferta hasta el {formatDay(product.promoEndsOn)}
-                              {product.promoWhileStockLasts && ' o hasta agotar existencias'}
-                            </p>
-                          )}
                         </div>
                         {product.soldOut ? (
                           <span className="shrink-0 text-xs text-rose-300">Agotado</span>
@@ -188,7 +192,7 @@ function StoreView({ store }: { store: Store }) {
           ))}
         </div>
         <div className="lg:col-span-2 lg:sticky lg:top-32">
-          <Checkout store={store} cart={cart} />
+          <Checkout store={store} cart={cart} onOrdered={() => setCart({})} />
         </div>
       </div>
       <SellerCard seller={store.seller} />
@@ -197,7 +201,13 @@ function StoreView({ store }: { store: Store }) {
   )
 }
 
-function Checkout({ store, cart }: { store: Store; cart: Cart }) {
+const SURCHARGE_LABELS = {
+  NIGHT: 'recargo nocturno',
+  HIGH_DEMAND: 'alta demanda',
+  WEATHER: 'lluvia o mal clima',
+}
+
+function Checkout({ store, cart, onOrdered }: { store: Store; cart: Cart; onOrdered: () => void }) {
   const { business, products } = store
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -218,10 +228,11 @@ function Checkout({ store, cart }: { store: Store; cart: Cart }) {
   // Cerrado ahora: solo se puede programar
   const scheduled = business.acceptsScheduled && (later || !business.open)
   const courier = fulfillment === 'COURIER'
-  // La tarifa del domiciliario la calcula el servidor según el punto marcado
+  // La tarifa del domiciliario la calcula el servidor según el punto marcado y la hora
+  const quotedFor = (scheduled && fromColombiaInput(when)) || undefined
   const quote = useQuery({
-    queryKey: ['catalog', 'quote', business.id, destination],
-    queryFn: () => catalogApi.quote(business.id, destination!),
+    queryKey: ['catalog', 'quote', business.id, destination, quotedFor],
+    queryFn: () => catalogApi.quote(business.id, destination!, quotedFor),
     enabled: courier && destination !== null,
   })
   const feeCop = courier ? (quote.data?.feeCop ?? 0) : business.deliveryFeeCop
@@ -248,6 +259,7 @@ function Checkout({ store, cart }: { store: Store; cart: Cart }) {
     if (attempt.current?.content !== content) attempt.current = { content, key: crypto.randomUUID() }
     try {
       const created = await orderApi.place(order, attempt.current.key)
+      onOrdered()
       await queryClient.invalidateQueries({ queryKey: ['orders'] })
       navigate(`/pedidos/${created.id}`)
     } finally {
@@ -297,6 +309,12 @@ function Checkout({ store, cart }: { store: Store; cart: Cart }) {
               {quote.data && (
                 <p className="text-xs text-slate-400">
                   A {quote.data.distanceKm.toLocaleString('es-CO')} km del comercio, en línea recta.
+                </p>
+              )}
+              {quote.data && quote.data.surcharges.length > 0 && (
+                <p className="text-xs text-amber-300">
+                  La tarifa de {formatCop(quote.data.feeCop)} incluye sobre {formatCop(quote.data.baseCop)}:{' '}
+                  {quote.data.surcharges.map((s) => `${SURCHARGE_LABELS[s.reason]} (${s.percent} %)`).join(', ')}.
                 </p>
               )}
             </>

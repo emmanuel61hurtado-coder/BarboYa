@@ -36,21 +36,25 @@ BarboYa es una plataforma de contacto entre comercios, clientes y domiciliarios.
 
 En las compras a distancia tienes cinco días hábiles desde la entrega para retractarte, devolviendo el producto en las mismas condiciones y asumiendo el costo de la devolución. Si ya habías pagado, el dinero se devuelve en máximo 15 días calendario. Hay excepciones previstas en el artículo 47 de la Ley 1480 de 2011, entre ellas los productos perecederos (como la comida preparada), los hechos a tu medida y los de uso personal. Para ejercerlo, abre un caso en Soporte.
 
-## 7. Promociones
+## 7. Precios
 
-Una promoción obliga al comercio hasta la fecha que anuncia. Cuando depende de las existencias se indica junto al precio. Un comercio no puede marcar un producto como no disponible para evitar cumplirla.
+Cada producto tiene un solo precio, en pesos y con impuestos incluidos. Se cobra el que ves al confirmar; si cambia antes, se te pide revisar el total.
 
-## 8. Productos prohibidos
+## 8. Botón SOS
+
+El botón SOS comparte tu ubicación con las personas a quienes envíes el enlace y la muestra al equipo de BarboYa. **No es un servicio de emergencias y no avisa a la policía:** en una emergencia llama al 123. El equipo no garantiza ver o atender una alerta de inmediato. La ubicación solo se actualiza mientras la aplicación está abierta en tu teléfono, con permiso de ubicación y conexión. La alerta termina cuando la cierras, cuando un contacto o el equipo la marca como atendida, o a las 24 horas. Úsalo solo para pedir ayuda real.
+
+## 9. Productos prohibidos
 
 No se pueden ofrecer bebidas alcohólicas, tabaco, cigarrillos electrónicos ni sus insumos, medicamentos, armas, pólvora, sustancias controladas, animales ni productos de origen ilícito. El equipo puede retirar productos y suspender cuentas que incumplan.
 
-## 9. Comercios
+## 10. Comercios
 
 - Deben registrar su nombre o razón social, documento o NIT, dirección de notificaciones, teléfono y correo, y mantenerlos actualizados. Estos datos se muestran a los compradores.
 - Deben cumplir las normas sanitarias, expedir las facturas que les correspondan y entregar lo anunciado.
 - Pagan la comisión que la plataforma muestra en cada pedido, causada al entregarlo. Por encima del tope de deuda informado no reciben pedidos nuevos.
 
-## 10. Domiciliarios
+## 11. Domiciliarios
 
 - Deben mantener vigentes su documento, licencia y seguro obligatorio cuando el vehículo los exija, y cumplir las normas de tránsito.
 - La plataforma ofrece pedidos a quienes estén verificados, conectados, con ubicación reciente y cerca del comercio; en bicicleta se limita la distancia del recorrido. Puedes pedir que una persona revise cualquier decisión automática que te afecte.
@@ -59,22 +63,22 @@ No se pueden ofrecer bebidas alcohólicas, tabaco, cigarrillos electrónicos ni 
 - No se exige exclusividad.
 - PENDIENTE: modalidad de vinculación, aportes a seguridad social y demás condiciones exigidas por la Ley 2466 de 2025, que debe definir un abogado antes de vincular domiciliarios.
 
-## 11. Opiniones
+## 12. Opiniones
 
 Solo se califica un pedido entregado. No se permiten insultos, datos personales de otros ni contenido falso. El equipo puede ocultar una opinión indicando el motivo.
 
-## 12. Peticiones, quejas y reclamos
+## 13. Peticiones, quejas y reclamos
 
 Abre un caso en Soporte: recibirás un número, la fecha, su estado y la fecha límite de respuesta. También puedes escribir a {{correo}}. Las reclamaciones se responden en máximo 15 días hábiles. Puedes acudir a la Superintendencia de Industria y Comercio (https://www.sic.gov.co).
 
-## 13. Eliminar tu cuenta
+## 14. Eliminar tu cuenta
 
 Puedes eliminar tu cuenta desde Seguridad cuando no tengas pedidos en curso ni comisiones pendientes.
 
-## 14. Emergencias
+## 15. Emergencias
 
 El botón o los avisos de la plataforma no reemplazan a las autoridades. En una emergencia llama al 123.
 
-## 15. Cambios
+## 16. Cambios
 
 Si cambian estos términos publicaremos la nueva versión y te pediremos aceptarla. Se aplica la ley colombiana.

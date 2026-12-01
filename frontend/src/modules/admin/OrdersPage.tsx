@@ -5,6 +5,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useSearchParams } from 'react-router-dom'
 import type { z } from 'zod'
 import { adminApi } from '../../services/api/admin'
+import { chatApi } from '../../services/api/chat'
+import { PARTY_LABELS } from '../chat/OrderChat'
 import type { Order } from '../../services/api/commerce'
 import { useSubmit } from '../../hooks/useSubmit'
 import { closeOrderSchema } from '../../validations/support'
@@ -151,8 +153,45 @@ function StaffOrder({ order }: { order: Order }) {
           ))}
         </ol>
       </details>
+      <Messages orderId={order.id} />
       {ACTIVE.includes(order.status) && <CloseOrder order={order} />}
     </Card>
+  )
+}
+
+/** Solo se piden al abrirlos: cada consulta queda en la auditoría. */
+function Messages({ orderId }: { orderId: string }) {
+  const [open, setOpen] = useState(false)
+  const messages = useQuery({
+    queryKey: ['chat', 'review', orderId],
+    queryFn: () => chatApi.review(orderId),
+    enabled: open,
+    staleTime: Infinity,
+    refetchOnReconnect: false,
+  })
+
+  if (!open) {
+    return (
+      <Button variant="link" size="inline" onClick={() => setOpen(true)}>
+        Revisar mensajes (queda registrado)
+      </Button>
+    )
+  }
+  return (
+    <div className="space-y-2">
+      <ErrorAlert error={messages.error} />
+      {messages.data?.length === 0 && <p className="text-sm text-slate-400">No se escribieron mensajes.</p>}
+      <ol aria-label="Mensajes del pedido" className="space-y-1">
+        {messages.data?.map((message, index) => (
+          <li key={`${message.at}-${index}`} className="text-sm break-words">
+            <span className="text-slate-400">
+              {formatDate(message.at)} · {PARTY_LABELS[message.from]} ({message.sender}) a {PARTY_LABELS[message.to]}:
+            </span>{' '}
+            {message.body}
+          </li>
+        ))}
+      </ol>
+    </div>
   )
 }
 

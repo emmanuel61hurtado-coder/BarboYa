@@ -27,8 +27,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final AuthSessionRepository sessions;
     private final UserRepository users;
     private final Clock clock;
+    private final boolean requireStaffMfa;
 
-    public JwtAuthenticationFilter(JwtService jwt, AuthSessionRepository sessions, UserRepository users, Clock clock) {
+    public JwtAuthenticationFilter(JwtService jwt, AuthSessionRepository sessions, UserRepository users, Clock clock,
+                                   boolean requireStaffMfa) {
+        this.requireStaffMfa = requireStaffMfa;
         this.jwt = jwt;
         this.sessions = sessions;
         this.users = users;
@@ -38,18 +41,35 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
+        boolean pendingSetup = false;
         String header = request.getHeader("Authorization");
         if (header != null && header.startsWith("Bearer ")) {
-            jwt.parse(header.substring(7))
+            var found = jwt.parse(header.substring(7))
                     .filter(claims -> sessions.findById(claims.sessionId())
                             .filter(s -> s.getUserId().equals(claims.userId()) && s.isActive(clock.instant()))
                             .isPresent())
-                    .ifPresent(claims -> users.findById(claims.userId())
+                    .flatMap(claims -> users.findById(claims.userId())
                             .filter(user -> !user.isSuspended())
-                            .ifPresent(user -> authenticate(user, new AuthUser(
-                                    user.getId(), claims.sessionId(), user.getRole()))));
+                            .map(user -> {
+                                authenticate(user, new AuthUser(user.getId(), claims.sessionId(), user.getRole()));
+                                return user;
+                            }));
+            pendingSetup = requireStaffMfa && found
+                    .filter(user -> user.getRole().isStaff() && user.getMfaEnabledAt() == null).isPresent();
+        }
+        if (pendingSetup && !allowedBeforeSetup(request.getRequestURI().substring(request.getContextPath().length()))) {
+            ProblemResponses.write(response, 403, "MFA_SETUP_REQUIRED",
+                    "Activa el segundo factor en Seguridad para usar la administracion");
+            return;
         }
         chain.doFilter(request, response);
+    }
+
+    /** Lo justo para entrar, aceptar los documentos, activar el segundo factor y pedir ayuda. */
+    private static boolean allowedBeforeSetup(String path) {
+        return !path.startsWith("/api/") || path.startsWith("/api/v1/auth/") || path.startsWith("/api/v1/legal")
+                || path.equals("/api/v1/users/me") || path.startsWith("/api/v1/safety/")
+                || path.startsWith("/api/v1/sos/");
     }
 
     private static void authenticate(User user, AuthUser principal) {

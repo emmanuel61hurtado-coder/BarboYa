@@ -38,6 +38,14 @@ class SpaTest extends IntegrationTest {
     }
 
     @Test
+    void nothingIsLoadedFromThirdPartiesExceptMapTiles() throws Exception {
+        String policy = mvc.perform(get("/index.html")).andReturn().getResponse()
+                .getHeader("Content-Security-Policy");
+
+        assertThat(policy).contains("font-src 'self' data:").doesNotContain("google", "gstatic");
+    }
+
+    @Test
     void servingTheApplicationDoesNotOpenAnythingElse() throws Exception {
         for (String path : new String[]{"/api/v1/users/me", "/api/v1/admin/users", "/admin/drivers",
                 "/application.yml", "/desconocida"}) {

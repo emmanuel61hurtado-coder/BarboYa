@@ -10,7 +10,6 @@ export interface LegalInfo {
   /** Falso mientras falten datos del responsable o la aprobación de un abogado. */
   reviewed: boolean
   pharmacy: boolean
-  driverRegistration: boolean
 }
 
 export const legalApi = {

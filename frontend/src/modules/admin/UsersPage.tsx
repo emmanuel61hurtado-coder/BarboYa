@@ -67,6 +67,7 @@ function UserRow({ user }: { user: User }) {
   const merchant = user.role === 'RESTAURANT' || user.role === 'STORE'
   const [reviewing, setReviewing] = useState(false)
   const [documents, setDocuments] = useState(false)
+  const [resetting, setResetting] = useState(false)
   // El backend aplica estas mismas reglas; aquí solo se ocultan acciones imposibles
   const manageable = user.id !== actor.id && (!staff || actor.role === 'SUPERADMIN')
 
@@ -110,7 +111,47 @@ function UserRow({ user }: { user: User }) {
       )}
       {documents && <CourierReview userId={user.id} />}
       {decision && <DecisionForm user={user} decision={decision} onClose={() => setDecision(null)} />}
+      {actor.role === 'SUPERADMIN' && user.id !== actor.id && user.mfaEnabled && (
+        <Button variant="link" size="inline" aria-expanded={resetting} onClick={() => setResetting(!resetting)}>
+          Restablecer segundo factor
+        </Button>
+      )}
+      {resetting && user.mfaEnabled && <ResetMfaForm user={user} onClose={() => setResetting(false)} />}
     </li>
+  )
+}
+
+function ResetMfaForm({ user, onClose }: { user: User; onClose: () => void }) {
+  const queryClient = useQueryClient()
+  const form = useForm<z.infer<typeof reasonSchema>>({ resolver: zodResolver(reasonSchema) })
+  const { submit, error, sending } = useSubmit(form, async ({ reason }) => {
+    await adminApi.resetMfa(user.id, reason)
+    onClose()
+    await queryClient.invalidateQueries({ queryKey: ['admin'] })
+  })
+
+  return (
+    <form onSubmit={submit} noValidate className="space-y-3 rounded-2xl border border-slate-700 p-3">
+      <p className="text-xs text-amber-300">
+        Confirma por otro medio que quien lo pide es el titular. Se cerrarán sus sesiones y se le avisará por correo.
+      </p>
+      <ErrorAlert error={error} />
+      <TextField
+        label="Motivo del restablecimiento"
+        hint="Queda registrado en la auditoría"
+        autoFocus
+        error={form.formState.errors.reason?.message}
+        {...form.register('reason')}
+      />
+      <div className="flex gap-2">
+        <Button type="submit" size="sm" variant="destructive" loading={sending}>
+          Restablecer
+        </Button>
+        <Button variant="secondary" size="sm" onClick={onClose}>
+          Cancelar
+        </Button>
+      </div>
+    </form>
   )
 }
 

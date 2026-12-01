@@ -3,7 +3,7 @@ import type { Role } from './types'
 
 const { http } = apiClient
 
-export type MovementKind = 'COMMISSION' | 'PAYMENT' | 'ADJUSTMENT' | 'REVERSAL'
+export type MovementKind = 'COMMISSION' | 'PAYMENT' | 'ADJUSTMENT' | 'REVERSAL' | 'RETURN'
 export type PaymentChannel = 'BANK_TRANSFER' | 'NEQUI' | 'CASH'
 
 export interface Movement {

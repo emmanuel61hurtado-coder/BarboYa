@@ -27,7 +27,7 @@ class SecurityUnitTest {
         return new AppProperties(
                 new AppProperties.Security(secret, "i", "a", Duration.ofMinutes(15), Duration.ofDays(1),
                         Duration.ofSeconds(20), 5,
-                        Duration.ofMinutes(15), true, 20, List.of()),
+                        Duration.ofMinutes(15), true, 20, List.of(), false),
                 null, new AppProperties.Mail(""), new AppProperties.BootstrapAdmin("", "", ""), null);
     }
 

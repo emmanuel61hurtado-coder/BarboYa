@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { promotionSchema } from '../validations/commerce'
 import { formatDay, formatMinutes, todayInColombia } from './dates'
+import { formatDate, formatTime } from './labels'
 
 describe('fechas', () => {
   it('el día cambia a la medianoche de Colombia, no a la de Greenwich', () => {
     expect(todayInColombia(new Date('2026-12-01T04:59:00Z'))).toBe('2026-11-30')
     expect(todayInColombia(new Date('2026-12-01T05:00:00Z'))).toBe('2026-12-01')
+  })
+
+  it('las horas se muestran en hora de Colombia', () => {
+    expect(formatTime('2026-12-01T15:00:00Z')).toContain('10:00')
+    expect(formatDate('2026-12-01T03:00:00Z')).toMatch(/30.*10:00/)
   })
 
   it('expresa los plazos de entrega en palabras', () => {
@@ -16,12 +21,5 @@ describe('fechas', () => {
 
   it('una fecha sin hora no se corre de día', () => {
     expect(formatDay('2026-11-30')).toBe('30 de noviembre')
-  })
-
-  it('una promoción no puede terminar antes de empezar', () => {
-    const promo = { priceCop: 5000, startsOn: '2026-12-02', endsOn: '2026-12-01' }
-    expect(promotionSchema.safeParse(promo).success).toBe(false)
-    expect(promotionSchema.safeParse({ ...promo, endsOn: '2026-12-02' }).success).toBe(true)
-    expect(promotionSchema.safeParse({ ...promo, endsOn: '' }).success).toBe(false)
   })
 })

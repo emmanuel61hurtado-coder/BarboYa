@@ -30,8 +30,8 @@ public class SecurityConfig {
     private static final String CONTENT_POLICY = String.join("; ",
             "default-src 'self'",
             "script-src 'self'",
-            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-            "font-src 'self' data: https://fonts.gstatic.com",
+            "style-src 'self' 'unsafe-inline'",
+            "font-src 'self' data:",
             "img-src 'self' data: blob: https://tile.openstreetmap.org",
             "connect-src 'self'",
             "object-src 'none'",
@@ -42,7 +42,8 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain filterChain(HttpSecurity http, JwtService jwt, AuthSessionRepository sessions,
                                     UserRepository users, AppProperties properties, Clock clock) throws Exception {
-        var jwtFilter = new JwtAuthenticationFilter(jwt, sessions, users, clock);
+        var jwtFilter = new JwtAuthenticationFilter(jwt, sessions, users, clock,
+                properties.security().requireStaffMfa());
         var rateLimit = new AuthRateLimitFilter(
                 new RateLimiter(properties.security().authRequestsPerMinute(), clock));
 
@@ -57,7 +58,7 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .headers(h -> h
                         .frameOptions(f -> f.deny())
-                        // Solo recursos propios, las fuentes de Google y las teselas del mapa
+                        // Solo recursos propios y las teselas del mapa
                         .contentSecurityPolicy(csp -> csp.policyDirectives(CONTENT_POLICY))
                         // El servidor de mapas exige saber desde que sitio se piden las teselas
                         .referrerPolicy(r -> r.policy(
@@ -76,6 +77,8 @@ public class SecurityConfig {
                                 "/api/v1/auth/password/forgot",
                                 "/api/v1/auth/password/reset").permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+                        // Alerta SOS vista por un contacto sin cuenta: la protege el enlace firmado
+                        .requestMatchers("/api/v1/sos/shared", "/api/v1/sos/shared/*").permitAll()
                         // Terminos y politica de datos se leen antes de tener cuenta
                         .requestMatchers(HttpMethod.GET, "/api/v1/legal", "/api/v1/legal/documents/*").permitAll()
                         // Fotos del catalogo: las pide el navegador sin encabezado de sesion
@@ -109,7 +112,7 @@ public class SecurityConfig {
         CorsConfiguration cors = new CorsConfiguration();
         cors.setAllowedOrigins(origins);
         cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE"));
-        cors.setAllowedHeaders(List.of("Authorization", "Content-Type", "Idempotency-Key"));
+        cors.setAllowedHeaders(List.of("Authorization", "Content-Type", "Idempotency-Key", "X-Sos-Token"));
         cors.setAllowCredentials(true);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", cors);

@@ -1,4 +1,10 @@
 spring:
+  # Varias tareas programadas a la vez: una lenta (la cadena de bloques) no detiene
+  # el vencimiento de pedidos
+  task:
+    scheduling:
+      pool:
+        size: 3
   application:
     name: barboya-api
   datasource:
@@ -31,6 +37,8 @@ spring:
 
 server:
   port: ${PORT:8081}
+  mime-mappings:
+    webmanifest: application/manifest+json
 
 management:
   endpoints:
@@ -65,6 +73,8 @@ barboya:
     cookie-secure: true
     auth-requests-per-minute: 20
     cors-allowed-origins: ${CORS_ORIGINS:}
+    # El equipo no puede administrar hasta activar el segundo factor
+    require-staff-mfa: ${REQUIRE_STAFF_MFA:false}
   codes:
     ttl: 10m
     max-attempts: 5
@@ -84,7 +94,25 @@ barboya:
   # Apagados hasta cumplir sus requisitos legales
   features:
     pharmacy: ${ENABLE_PHARMACY:false}
-    driver-registration: ${ENABLE_DRIVER_REGISTRATION:false}
+  # Boton SOS. Los telefonos de la policia estan en SafetyProperties
+  safety:
+    # Direccion publica (https://...) para incluir el enlace en los correos a contactos
+    public-url: ${APP_PUBLIC_URL:}
+    police-station: ${POLICE_STATION_NAME:Estación de Policía de Barbosa}
+    police-phones: ${POLICE_PHONES:3153381330,3133698428}
+  # Avisos con la aplicacion cerrada (claves: node scripts/generar-claves-push.mjs)
+  push:
+    public-key: ${WEB_PUSH_PUBLIC_KEY:}
+    private-key: ${WEB_PUSH_PRIVATE_KEY:}
+    subject: ${WEB_PUSH_SUBJECT:}
+  # Constancias en cadena de bloques: apagado; solo admite la red local de pruebas
+  blockchain:
+    enabled: ${BLOCKCHAIN_ENABLED:false}
+    rpc-url: ${BLOCKCHAIN_RPC_URL:http://127.0.0.1:8545}
+    private-key: ${BLOCKCHAIN_PRIVATE_KEY:}
+    salt: ${BLOCKCHAIN_SALT:}
+    order-verification-address: ${BLOCKCHAIN_ORDER_VERIFICATION:}
+    reputation-address: ${BLOCKCHAIN_REPUTATION:}
   # Un pedido sin respuesta del comercio se cancela solo
   orders:
     accept-timeout: ${ORDER_ACCEPT_TIMEOUT:15m}

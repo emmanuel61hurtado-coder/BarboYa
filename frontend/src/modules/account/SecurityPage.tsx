@@ -11,6 +11,7 @@ import { Button } from '../../components/ui/button'
 import { Alert, Card, ErrorAlert } from '../../components/ui/surface'
 import { actionLabel, formatDate } from '../../utils/labels'
 import { DeleteAccountCard } from './DeleteAccountCard'
+import { MfaCard } from './MfaCard'
 
 export function SecurityPage() {
   const { role } = useCurrentUser()
@@ -20,6 +21,7 @@ export function SecurityPage() {
     <>
       <h1 className="text-2xl font-display font-black">Seguridad</h1>
       <EmailCard />
+      <MfaCard />
       <SessionsCard />
       <HistoryCard />
       {!staff && <DeleteAccountCard />}

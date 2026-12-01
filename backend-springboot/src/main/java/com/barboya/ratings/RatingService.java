@@ -18,6 +18,7 @@ import com.barboya.ratings.RatingDtos.Summary;
 import com.barboya.ratings.RatingDtos.TargetRating;
 import com.barboya.users.User;
 import com.barboya.users.UserRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -49,9 +50,12 @@ public class RatingService {
     private final UserRepository users;
     private final AuditService audit;
     private final Clock clock;
+    private final ApplicationEventPublisher publisher;
 
     public RatingService(RatingRepository ratings, OrderAccess orders, BusinessRepository businesses,
-                         UserRepository users, AuditService audit, Clock clock) {
+                         UserRepository users, AuditService audit, Clock clock,
+                         ApplicationEventPublisher publisher) {
+        this.publisher = publisher;
         this.ratings = ratings;
         this.orders = orders;
         this.businesses = businesses;
@@ -83,8 +87,9 @@ public class RatingService {
             throw new ApiException(HttpStatus.CONFLICT, "ALREADY_RATED", "Ya calificaste este pedido");
         }
         String comment = request.comment() == null || request.comment().isBlank() ? null : request.comment().trim();
-        ratings.saveAndFlush(new Rating(orderId, customerId, request.target(), target, request.stars(), comment,
-                clock.instant()));
+        Rating saved = ratings.saveAndFlush(new Rating(orderId, customerId, request.target(), target,
+                request.stars(), comment, clock.instant()));
+        publish(saved, true);
         return view(order, orderId);
     }
 
@@ -148,7 +153,13 @@ public class RatingService {
         audit.record(hide ? AuditAction.RATING_HIDDEN : AuditAction.RATING_RESTORED, staffId, rating.getAuthorId(),
                 "calificacion " + rating.getId() + ": " + reason, client);
         ratings.flush();
+        publish(rating, false);
         return moderated(List.of(rating)).getFirst();
+    }
+
+    private void publish(Rating rating, boolean created) {
+        publisher.publishEvent(new RatingPublished(rating.getId(), rating.getTargetType(), rating.getTargetId(),
+                rating.getStars(), created, !rating.isHidden()));
     }
 
     private List<Moderated> moderated(List<Rating> list) {

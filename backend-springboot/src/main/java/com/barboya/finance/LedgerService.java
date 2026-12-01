@@ -69,6 +69,18 @@ public class LedgerService {
         }
     }
 
+    /**
+     * Abona la comision de lo devuelto con un asiento nuevo. Si ya estaba pagada, queda
+     * como saldo a favor del comercio.
+     */
+    public void creditReturn(UUID partyId, UUID orderId, int amountCop, String note) {
+        if (amountCop > 0) {
+            users.lockById(partyId);
+            post(new LedgerEntry(Kind.RETURN, partyId, orderId, amountCop, null, null, note, null, null,
+                    clock.instant()), Account.COMMISSION_REVENUE, Account.RECEIVABLE);
+        }
+    }
+
     /** Comisiones pendientes de pago. */
     @Transactional(readOnly = true)
     public long balanceOf(UUID partyId) {

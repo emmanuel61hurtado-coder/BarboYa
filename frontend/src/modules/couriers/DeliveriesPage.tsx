@@ -13,6 +13,7 @@ import { ORDER_STATUS_LABELS, formatCop } from '../../utils/commerce'
 import { Point, currentPosition } from '../../utils/geo'
 import { formatDate } from '../../utils/labels'
 import { StatusBadge } from '../orders/OrderSummary'
+import { OrderChat } from '../chat/OrderChat'
 import { useLocationSharing } from './useLocationSharing'
 import { claimLink } from '../support/labels'
 
@@ -225,6 +226,7 @@ function ActiveDelivery({ order, position }: { order: Order; position: Point | n
       ) : (
         <ReasonAction label="Soltar pedido" confirm="Confirmar" onConfirm={release.mutate} />
       )}
+      <OrderChat orderId={order.id} />
       <Link to={claimLink(order)} className="block text-xs text-sky-400 hover:underline">
         Reportar un problema con este pedido
       </Link>

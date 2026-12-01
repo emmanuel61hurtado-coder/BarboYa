@@ -16,8 +16,10 @@ public final class SpaRoutes {
             "/verificacion", "/entregas", "/actividad", "/comisiones", "/admin/domiciliarios", "/reportes", "/admin/panel",
             "/soporte", "/soporte/*", "/calificaciones", "/admin/calificaciones",
             "/admin/pedidos", "/admin/soporte", "/admin/soporte/*",
-            "/admin/usuarios", "/admin/finanzas", "/admin/auditoria", "/admin/equipo"
+            "/admin/usuarios", "/admin/finanzas", "/admin/auditoria", "/admin/equipo", "/admin/blockchain", "/avisos", "/devoluciones", "/admin/tarifas", "/carrito",
+            "/emergencia", "/sos", "/admin/sos"
     };
 
-    public static final String[] FILES = {"/index.html", "/assets/**", "/favicon.ico"};
+    public static final String[] FILES = {"/index.html", "/assets/**", "/favicon.ico", "/sw.js",
+            "/manifest.webmanifest", "/icons/**"};
 }

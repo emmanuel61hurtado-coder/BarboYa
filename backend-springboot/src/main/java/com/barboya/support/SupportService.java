@@ -7,6 +7,8 @@ import com.barboya.common.ClientInfo;
 import com.barboya.notifications.MailRequested;
 import com.barboya.orders.DeliveryFailed;
 import com.barboya.orders.OrderAccess;
+import com.barboya.returns.OrderReturn;
+import com.barboya.returns.ReturnChanged;
 import com.barboya.support.SupportDtos.Message;
 import com.barboya.support.SupportDtos.NewTicket;
 import com.barboya.support.SupportDtos.Opener;
@@ -84,6 +86,16 @@ public class SupportService {
                 Ticket.Status.RESOLVED)) {
             create(event.courierId(), event.orderId(), Ticket.Category.DELIVERY_FAILED,
                     "Entrega fallida del pedido " + event.orderNumber(), event.reason());
+        }
+    }
+
+    /** Si el cliente dice que no recibio el dinero de una devolucion, lo revisa una persona. */
+    @EventListener
+    public void onReturnDisputed(ReturnChanged event) {
+        if (event.status() == OrderReturn.Status.DISPUTED && !tickets.existsByOpenerIdAndOrderIdAndStatusNot(
+                event.customerId(), event.orderId(), Ticket.Status.RESOLVED)) {
+            create(event.customerId(), event.orderId(), Ticket.Category.PAYMENT,
+                    "Devolucion sin reintegro del pedido " + event.orderNumber(), event.note());
         }
     }
 

@@ -23,7 +23,18 @@ async function openSession(url: string, body: unknown): Promise<User> {
 
 export const authApi = {
   register: (data: Registration) => openSession('/auth/register', data),
-  login: (identifier: string, password: string) => openSession('/auth/login', { identifier, password }),
+  login: (identifier: string, password: string, code?: string) =>
+    openSession('/auth/login', { identifier, password, code: code || undefined }),
+
+  mfaStatus: async () =>
+    (await http.get<{ enabled: boolean; recoveryCodesLeft: number; setupRequired: boolean }>('/auth/mfa')).data,
+  mfaSetup: async (password: string) =>
+    (await http.post<{ secret: string; uri: string }>('/auth/mfa/setup', { password })).data,
+  mfaEnable: async (code: string) =>
+    (await http.post<{ codes: string[] }>('/auth/mfa/enable', { code })).data.codes,
+  mfaRecoveryCodes: async (code: string) =>
+    (await http.post<{ codes: string[] }>('/auth/mfa/recovery-codes', { code })).data.codes,
+  mfaDisable: async (code: string) => void (await http.post('/auth/mfa/disable', { code })),
   restore: async () => (await apiClient.refresh()).user,
   deleteAccount: async (password: string) => void (await http.post('/account/delete', { password })),
   logout: async () => {

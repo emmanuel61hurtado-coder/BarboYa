@@ -1,15 +1,13 @@
 # BarboYa API (Spring Boot)
 
-Backend en Java 21 y Spring Boot 3.3 que reemplazará al de FastAPI. Hoy cubre **identidad, administración de cuentas, comercios, catálogo, pedidos, verificación de domiciliarios, entregas, comisiones y libro contable**; los viajes y los pagos en línea siguen en `../backend` o están pendientes.
-
-**No reemplaza todavía al backend publicado.** El frontend lo usa solo en el modo `v1` (ver [Interfaz](#interfaz)).
+Backend de BarboYa en Java 21 y Spring Boot 3.3. Sirve la API y, publicado, también la interfaz de `../frontend`. Cubre pedidos y domicilios con pago en efectivo; **no hay transporte de pasajeros** ni pagos en línea.
 
 ## Arrancar en desarrollo
 
 Requisitos: JDK 21, Maven y PostgreSQL 16.
 
 ```bash
-# Una sola vez: usuario y base propios (no compartas la base de FastAPI)
+# Una sola vez: usuario y base propios
 psql -U postgres -c "CREATE ROLE barboya LOGIN PASSWORD 'elige-una-clave'"
 psql -U postgres -c "CREATE DATABASE barboya_core OWNER barboya"
 
@@ -31,20 +29,19 @@ Con la API en marcha (perfil `dev`), en otra terminal (requiere Node 20 o superi
 ```bash
 cd ../frontend
 npm ci
-npm run dev:v1        # http://localhost:3000
+npm run dev           # http://localhost:3000
 ```
 
 Vite reenvía `/api/v1` a `http://localhost:8081` (otro destino: variable `BARBOYA_API_V1`). Incluye registro, ingreso, recuperación de contraseña, seguridad de la cuenta y administración.
 
 - Para entrar a la administración, arranca la API la primera vez con las variables `BOOTSTRAP_ADMIN_*`.
 - Para los códigos por correo, configura las variables SMTP.
-- `npm run dev` y `npm run build` siguen generando la aplicación actual, conectada a FastAPI.
-- `npm run build:v1` compila esta interfaz en `dist-v1/`. La propia API la sirve si `SPRING_WEB_RESOURCES_STATIC_LOCATIONS=file:/ruta/dist-v1/`.
+- `npm run build` compila la interfaz en `dist-v1/`. La propia API la sirve si `SPRING_WEB_RESOURCES_STATIC_LOCATIONS=file:/ruta/dist-v1/`.
 - Una pantalla nueva debe añadirse también en `web/SpaRoutes.java`, y un recurso externo nuevo, en la política de contenido de `SecurityConfig`.
 
 ## Publicar
 
-`Dockerfile` y `../docker-compose.pruebas.yml` empaquetan API e interfaz. Guía: [docs/despliegue-pruebas.md](../docs/despliegue-pruebas.md).
+`Dockerfile` y `../docker-compose.yml` empaquetan API e interfaz. Guía: [docs/despliegue.md](../docs/despliegue.md).
 
 ## Pruebas
 
@@ -75,7 +72,12 @@ Levantan un PostgreSQL 16 propio y temporal; no necesitan Docker ni tocan tu bas
 | `ORDER_ACCEPT_TIMEOUT` | No | Plazo del comercio para responder un pedido: `15m` |
 | `LEGAL_OPERATOR_NAME`, `_ID`, `_ADDRESS`, `_PHONE`, `_EMAIL` | Antes de operar | Responsable que muestran los documentos legales |
 | `LEGAL_REVIEWED` | No | `true` cuando un abogado apruebe los documentos |
-| `ENABLE_PHARMACY`, `ENABLE_DRIVER_REGISTRATION` | No (`false`) | Apagados por la revisión legal |
+| `ENABLE_PHARMACY` | No (`false`) | Apagado por la revisión legal |
+| `REQUIRE_STAFF_MFA` | No (`false`); recomendada en `prod` | El equipo no administra hasta activar el segundo factor |
+| `WEB_PUSH_PUBLIC_KEY`, `WEB_PUSH_PRIVATE_KEY`, `WEB_PUSH_SUBJECT` | Para avisos con la app cerrada | Se generan con `node scripts/generar-claves-push.mjs`; el asunto es un `mailto:` de contacto |
+| `APP_PUBLIC_URL` | Para correos SOS | Dirección `https://` de la aplicación |
+| `POLICE_STATION_NAME`, `POLICE_PHONES` | No | Estación que muestra el botón SOS; por defecto la de Barbosa |
+| `BLOCKCHAIN_ENABLED` y las demás `BLOCKCHAIN_*` | No (`false`) | Constancias en una red local; ver [contratos](../contracts/README.md) |
 | `PORT` | No | `8081` |
 
 ## Rutas
@@ -89,6 +91,8 @@ Base: `/api/v1`. Los errores usan `application/problem+json` con un campo `code`
 | `POST /auth/email/verification`, `/auth/email/verify` | Sesión |
 | `GET /auth/sessions`, `DELETE /auth/sessions`, `DELETE /auth/sessions/{id}` | Sesión propia |
 | `GET /auth/history` | Sesión propia |
+| `GET /auth/mfa`, `POST /auth/mfa/{setup,enable,disable,recovery-codes}` | Sesión propia |
+| `POST /admin/users/{id}/mfa/reset` | `SUPERADMIN` |
 | `GET /users/me` | Sesión |
 | `GET /admin/users`, `GET /admin/audit`, `PATCH /admin/users/{id}/status` | `ADMIN`, `SUPERADMIN` |
 | `GET /admin/users/{id}/business` | `ADMIN`, `SUPERADMIN` |
@@ -96,7 +100,7 @@ Base: `/api/v1`. Los errores usan `application/problem+json` con un campo `code`
 | `GET`, `PUT /courier/profile` | `COURIER` (propio) |
 | `POST /courier/documents/{tipo}`, `DELETE /courier/documents/{id}`, `GET …/{id}/file` | `COURIER` (propios) |
 | `GET /admin/users/{id}/courier`, `GET /admin/documents/{id}/file`, `POST /admin/documents/{id}/review` | `ADMIN`, `SUPERADMIN` |
-| `GET /catalog/businesses`, `GET /catalog/businesses/{id}` | Sesión |
+| `GET /catalog/businesses?q&category&maxPrice&sort&lat&lng`, `GET /catalog/businesses/{id}` | Sesión |
 | `GET`, `PUT /merchant/business`, `PATCH /merchant/business/accepting` | `RESTAURANT`, `STORE` (propio) |
 | `GET`, `POST /merchant/products`, `PUT`, `DELETE /merchant/products/{id}` | `RESTAURANT`, `STORE` (propios) |
 | `GET /merchant/orders`, `POST /merchant/orders/{id}/{accept,reject,ready,dispatch,deliver,cancel}` | `RESTAURANT`, `STORE` (propios) |
@@ -121,13 +125,26 @@ Base: `/api/v1`. Los errores usan `application/problem+json` con un campo `code`
 | `PUT /merchant/business/hours` | `RESTAURANT`, `STORE` (propio) |
 | `POST`, `DELETE /merchant/products/{id}/photo` | `RESTAURANT`, `STORE` (propios) |
 | `GET /photos/{clave}` | Público (solo fotos de productos) |
-| `PUT`, `DELETE /merchant/products/{id}/promotion` | `RESTAURANT`, `STORE` (propios) |
 | `GET`, `POST /addresses`, `PUT`, `DELETE /addresses/{id}` | `CUSTOMER` (propias) |
 | `GET /legal`, `GET /legal/documents/{terminos,privacidad}` | Público |
 | `GET /legal/pending`, `POST /legal/acceptances` | Sesión |
 | `POST /account/delete` | Sesión (propia, con contraseña) |
 | `GET /courier/rules`, `GET /courier/service-report?month=AAAA-MM` | `COURIER` (propio) |
 | `GET /admin/couriers/activity?year&quarter` | `ADMIN`, `SUPERADMIN` |
+| `GET /chat/unread`, `GET`, `POST /chat/orders/{id}`, `POST /chat/orders/{id}/read` | Participantes del pedido |
+| `GET /admin/orders/{id}/messages` | `ADMIN`, `SUPERADMIN` (auditado) |
+| `GET /notifications`, `POST /notifications/read`, `GET`, `PUT`, `DELETE /notifications/push` | Sesión (propios) |
+| `GET`, `POST /orders/{id}/returns`, `POST /returns/{id}/{cancel,confirm,dispute}` | `CUSTOMER` (propias) |
+| `GET /merchant/returns`, `POST /merchant/returns/{id}/{accept,reject,refund}` | `RESTAURANT`, `STORE` (propias) |
+| `POST /orders/batch` | `CUSTOMER` |
+| `GET /safety/numbers`, `GET`, `POST /safety/contacts`, `DELETE /safety/contacts/{id}` | Sesión (propios) |
+| `GET`, `POST /safety/alert`, `PUT /safety/alert/location`, `POST /safety/alert/end` | Sesión (propia) |
+| `GET /sos/shared`, `POST /sos/shared/{acknowledge,attended}` | Quien tenga el enlace (encabezado `X-Sos-Token`) |
+| `GET /admin/sos`, `GET /admin/sos/count`, `POST /admin/sos/{id}/attend` | `ADMIN`, `SUPERADMIN` |
+| `GET`, `PUT /admin/pricing` | `ADMIN`, `SUPERADMIN` |
+| `GET /merchant/reports?from&to` | `RESTAURANT`, `STORE` (propio) |
+| `GET /admin/reports?from&to` | `ADMIN`, `SUPERADMIN` |
+| `GET /admin/blockchain`, `POST /admin/blockchain/{id}/retry` | `ADMIN`, `SUPERADMIN` |
 
 Toda ruta no declarada queda cerrada.
 
@@ -147,6 +164,80 @@ PLACED ──aceptar──▶ PREPARING ──▶ READY ──enviar──▶ OU
 - Pago: **solo en efectivo**. La plataforma todavía no cobra comisión.
 - Entrega: con personal del comercio o recogiendo en el local.
 
+### Pedidos programados
+
+- El comercio decide si los recibe. El cliente elige día y hora en hora de Colombia: con al menos la anticipación del plazo máximo del comercio (60 minutos si no lo tiene), máximo 7 días y dentro del horario de atención.
+- Se puede programar con el comercio cerrado. El plazo para responder y la oferta a domiciliarios se calculan según la hora elegida.
+
+## Reportes
+
+- Comercio: ventas por día, comisión, neto, rechazados, cancelados, fallidos y productos más vendidos.
+- Equipo: ventas, comercios y domiciliarios con actividad, cuentas nuevas, pedidos por estado y casos abiertos o vencidos.
+- Periodos de hasta 92 días, en hora de Colombia. Son cifras de la plataforma, no contabilidad ni declaración de impuestos.
+
+## Blockchain
+
+Apagada por defecto. Al activarla, cada entrega y calificación queda como un resumen con sal en los contratos de una **red local de pruebas**; nada de dinero pasa por ella. Detalles y variables en [contratos](../contracts/README.md).
+
+## Segundo factor
+
+- Opcional para todos, con una aplicación de autenticación (TOTP, RFC 6238). Se activa en **Seguridad** con la contraseña, escaneando un QR que dibuja el navegador.
+- `POST /auth/login` responde `MFA_REQUIRED` hasta recibir `code`. Cada código sirve una vez; los fallos cuentan para el bloqueo de la cuenta aunque la contraseña sea correcta.
+- Diez códigos de respaldo de un solo uso; solo se guarda su huella. El secreto se guarda cifrado con `FILES_KEY`: **si cambia esa clave, nadie con segundo factor podrá ingresar** salvo con un código de respaldo.
+- Cambiar la contraseña no lo desactiva. Si se pierden teléfono y códigos, un superadministrador lo restablece (con motivo, auditado y avisado por correo). Con un solo superadministrador no hay quien restablezca el suyo: guarda sus códigos.
+- No hay códigos por SMS (requieren un proveedor).
+
+## Chat del pedido
+
+- Conversaciones de a dos entre cliente, comercio y domiciliario asignado. Cada quien ve solo lo que envió o recibió: un domiciliario nuevo no lee lo escrito al anterior.
+- Solo texto (500 caracteres, 20 mensajes cada 5 minutos). Abierto mientras el pedido está en curso y 2 horas después de entregado; si se rechaza o cancela, se cierra.
+- Los mensajes no se pueden editar ni borrar. El equipo solo los lee a pedido, y cada consulta queda en la auditoría. El borrador de la política de datos ya lo informa; **falta fijar cuánto se conservan.**
+- Sin adjuntos, sin moderación automática y sin cifrado de extremo a extremo.
+
+## Avisos
+
+- **Dentro de la app:** bandeja «Avisos» con contador, actualizada en vivo, para pedidos (nuevo, aceptado, listo, en camino, entregado, cancelado), domiciliario asignado, pedidos disponibles, mensajes y soporte. Un aviso nuevo del mismo asunto reemplaza al no leído. Se borran a los 30 días.
+- **Con la app cerrada:** Web Push, activado por cada persona en cada dispositivo. Requiere HTTPS (o `localhost`) y las claves VAPID; no necesita cuentas ni pagos a terceros. Los textos no llevan nombres, direcciones ni mensajes. Se deja de enviar al cerrar la sesión.
+- El contenido va cifrado (RFC 8291), implementado con el JDK y comprobado contra el ejemplo de la norma. El servidor solo llama a los servicios de Google, Mozilla, Apple y Microsoft.
+- **No probado en dispositivos reales.** En iPhone el navegador solo lo permite si la web está instalada: «Compartir → Añadir a pantalla de inicio». La web ya trae manifiesto e iconos; no funciona sin conexión.
+- Los pedidos programados no avisan a domiciliarios cuando llega su hora.
+
+## Devoluciones
+
+```
+SOLICITADA ──aceptar──▶ ACEPTADA ──reintegro──▶ REGISTRADA ──cliente confirma──▶ TERMINADA
+   │ rechazar → NO ACEPTADA            └ vencido el plazo, o «no lo recibí» → EN REVISIÓN (abre un caso)
+   │                                     En revisión, el cliente aún puede confirmar que ya lo recibió
+   └ cliente retira → RETIRADA
+```
+
+- Para pedidos entregados, hasta 7 días hábiles (la ley da 5 para el retracto; el margen cubre festivos). Motivos: retracto, dañado, producto equivocado o faltante. **Restaurantes y panaderías no admiten retracto** (perecederos).
+- **El dinero va directo del comercio al cliente**; BarboYa solo registra. El comercio responde en máximo 15 días hábiles y el reintegro vence a los 15 días calendario; los plazos se muestran pero no hay sanción automática.
+- Devolver todo el pedido incluye el domicilio.
+- La comisión sobre los productos devueltos se abona **solo cuando el cliente confirma**, con un asiento nuevo; si ya estaba pagada queda saldo a favor. El resumen de administración la descuenta; los reportes del comercio no.
+- Las existencias no se reponen solas. Las categorías perecederas se deducen del tipo de comercio: **un abogado debe revisar las excepciones por producto.**
+
+## Tarifas dinámicas
+
+- Sobre la tarifa por distancia del domiciliario de BarboYa: recargo **nocturno** (horas de Colombia), por **alta demanda** (más pedidos esperando que domiciliarios libres) y por **clima** (lo activa el equipo y se apaga solo). Cada uno hasta 50 %, en total máximo 60 %. **Todos empiezan en 0.**
+- El comprador ve el detalle antes de confirmar; si la tarifa cambia entre tanto, el pedido responde `PRICE_CHANGED`. Un pedido programado se cobra según su hora y sin clima ni demanda.
+- Los cambios quedan en la auditoría. El pedido guarda la tarifa cobrada, no el detalle de recargos. No afecta el domicilio propio del comercio.
+
+## Varios comercios en una compra
+
+- El carrito se conserva al pasar de un comercio a otro (en esa pestaña del navegador). En **Carrito** se piden de 2 a 4 comercios con una sola dirección: se crean **todos los pedidos o ninguno**.
+- Cada pedido sigue por separado: su domicilio, PIN, pago en efectivo, plazo y reclamos. **No se unen en un solo recorrido** ni se descuenta el segundo domicilio.
+- Allí no se pueden programar pedidos; un comercio cerrado se programa desde su página.
+
+## Botón SOS
+
+- Botón **SOS** en todas las pantallas: llamar al 123 o a la estación de policía, y activar una alerta.
+- Hasta 3 contactos de confianza, con su consentimiento. La alerta crea un enlace firmado que muestra la ubicación en vivo **sin necesidad de cuenta**. La persona lo envía por WhatsApp o SMS desde su teléfono; si hay correo SMTP y `APP_PUBLIC_URL`, además se envía solo por correo.
+- Termina cuando la persona la desactiva, un contacto o el equipo la marca como atendida, o a las 24 horas. Entonces el enlace deja de mostrar ubicación y teléfono. Solo se guarda la última posición, 30 días.
+- El equipo la ve en **Alertas SOS** y recibe un aviso.
+- **Límites:** no avisa a la policía; no envía SMS por sí sola; **la ubicación solo se actualiza con la app abierta y la pantalla encendida** (limitación del navegador); nadie garantiza que el equipo esté atento. No probado en celulares reales.
+- Teléfonos por defecto: estación de Barbosa, Santander, según el [directorio de la Policía Nacional](https://www.policia.gov.co/directorio/barbosa) consultado el 1 de diciembre de 2026. **Llama para confirmarlos antes de publicar.**
+
 ## Fotos y horarios
 
 - Fotos JPG o PNG de hasta 5 MB (la interfaz las reduce antes de subirlas). El servidor las vuelve a crear como JPEG de máximo 1000 píxeles, respetando la orientación y **sin metadatos** (tampoco la ubicación).
@@ -154,13 +245,11 @@ PLACED ──aceptar──▶ PREPARING ──▶ READY ──enviar──▶ OU
 - Se guardan en la misma carpeta cifrada que los documentos; la ruta pública solo entrega fotos de productos.
 - Horario en hora de Colombia: hasta dos turnos por día y pueden terminar después de medianoche. Fuera de horario el comercio aparece cerrado y no recibe pedidos (`OUTSIDE_HOURS`). Sin horario solo cuenta el interruptor. No hay festivos ni cierres por fecha.
 
-## Promociones
+## Búsqueda de comercios
 
-- Precio rebajado de un producto entre dos fechas incluidas, en hora de Colombia; menor que el normal y con fin a máximo 90 días.
-- **Una promoción vigente obliga hasta su fecha final** (Ley 1480, art. 33): no se puede quitar, acortar ni subir su precio, ni subir el precio normal; solo mejorarla. Antes de empezar sí se puede retirar. Si depende de existencias, el cliente lo ve. No hay vía para corregir un error de digitación ya publicado; retirar el producto o marcarlo no disponible sigue siendo posible y debe vigilarse.
-- La **asume el comercio**: la comisión se calcula sobre lo cobrado. El servidor aplica el precio del día; si cambió mientras el cliente decidía, responde `PRICE_CHANGED`.
-- El cliente ve el precio normal tachado y hasta cuándo dura. Nada verifica que ese precio se haya cobrado antes: **revisar las reglas de publicidad (Ley 1480 de 2011) antes de operar.**
-- No hay cupones, descuentos por pedido ni promociones pagadas por la plataforma.
+- Por nombre del comercio o de un producto, categoría y **precio máximo**. Muestra el precio más bajo que coincide («Desde $…»), sin contar agotados.
+- Orden: abiertos primero, **más cercanos** o **precio más bajo**. La ubicación se pide solo al elegir cercanía, se envía en la consulta y no se guarda. La distancia es en línea recta; los comercios sin punto en el mapa salen al final.
+- No hay descuentos, cupones ni rebajas: cada producto tiene un solo precio.
 
 ## Direcciones guardadas
 
@@ -175,10 +264,10 @@ Ver la [revisión legal](../docs/revision-legal.md); nada de esto reemplaza a un
 - Los textos están en `src/main/resources/legal/` y son **borradores**. Al cambiar un texto hay que subir su versión en `LegalDocument`: la plataforma vuelve a pedir la aceptación.
 - Un comercio debe registrar nombre o razón social, documento, dirección de notificaciones y correo para recibir pedidos; el comprador los ve.
 - Cada pedido envía un acuse de recibo por correo (si el correo está configurado).
-- Farmacias y registro de transporte de pasajeros están apagados.
+- Farmacias está apagado. No existe el transporte de pasajeros.
 - **Plazo de entrega:** cada comercio promete un máximo (10 minutos a 30 días). Vencido, el cliente puede cancelar un pedido aceptado; si ya iba en camino con domiciliario, se abre un caso para resolver el dinero que este pagó.
 - **Reclamos:** fecha límite de 15 días hábiles (10 para datos personales). Solo descuenta fines de semana, así que nunca cae después del plazo legal. La cola del equipo muestra primero lo que vence antes. No envía alertas.
-- **Eliminar cuenta:** reemplaza los datos personales, borra direcciones, documentos y ubicación y cierra las sesiones. Conserva pedidos (con su dirección), comisiones, casos, auditoría, autorizaciones y los datos de comercios. No se permite con pedidos en curso o deuda. El texto libre ya escrito (casos, opiniones) no se reescribe.
+- **Eliminar cuenta:** reemplaza los datos personales, borra direcciones, documentos y ubicación y cierra las sesiones. Conserva pedidos (con su dirección), comisiones, casos, auditoría, autorizaciones y los datos de comercios. No se permite con pedidos en curso o deuda. El texto libre ya escrito (casos, opiniones, mensajes) no se reescribe.
 - Falta definir plazos de conservación y borrado automático.
 - **Domiciliarios (Ley 2466):** el tiempo de servicio va desde que se toma un pedido hasta que deja de estar a cargo; el registro no se puede editar. Cada quien ve su reporte mensual y las reglas de asignación; el equipo, los activos por trimestre. **Un abogado debe confirmar que esa definición de «servicio efectivo» es la correcta.** No cubre afiliación, aportes ni registro ante MinTrabajo, y el reporte no se envía solo cada mes.
 - Una suspensión se avisa por correo con su motivo. La persona suspendida no puede usar Soporte: pide revisión por el correo del responsable, que se atiende por fuera de la plataforma.
@@ -261,21 +350,15 @@ WebSocket en `/ws/v1/events`. El primer mensaje es `{"type":"auth","token":"<tok
 
 ## Roles
 
-`CUSTOMER`, `COURIER`, `MOTO_DRIVER`, `CAR_DRIVER`, `RESTAURANT`, `STORE`, `ADMIN`, `SUPERADMIN`. Quien presta un servicio queda en `PENDING_VERIFICATION` hasta que un administrador lo active. Los módulos de operación deberán exigir el estado `ACTIVE`.
-
-## Esqueleto anterior
-
-`src/main/java/com/barboya/barboya` se compila pero **no se carga**: sus rutas no comprobaban permisos. Sirve de referencia mientras se reescribe cada módulo.
+`CUSTOMER`, `COURIER`, `RESTAURANT`, `STORE`, `ADMIN`, `SUPERADMIN`. Domiciliarios y comercios quedan en `PENDING_VERIFICATION` hasta que un administrador los active.
 
 ## Pendiente
 
-- Autenticación de múltiples factores.
 - Verificación del celular por SMS o WhatsApp (requiere proveedor).
-- Verificación documental y facial de quienes prestan servicios.
-- Cupones, reportes, festivos y búsqueda por cercanía o precio.
-- Chat, orden de ofertas por reputación, reputación de clientes y seguimiento en segundo plano.
+- Verificación facial de domiciliarios (requiere proveedor).
+- Festivos en horarios y plazos.
+- Orden de ofertas por reputación, reputación de clientes y seguimiento en segundo plano.
 - Devolución del dinero entre comercio y domiciliario en entregas fallidas.
-- Pasarela de pagos, reembolsos, liquidaciones, impuestos y facturación.
+- Pasarela de pagos, liquidaciones, impuestos y facturación.
 - Límite de peticiones y avisos en vivo compartidos entre instancias (hoy en memoria).
-- Migración de las cuentas existentes en FastAPI.
-- Endurecimiento y monitoreo para producción.
+- Auditoría de seguridad externa, endurecimiento y monitoreo para producción.

@@ -80,7 +80,10 @@ class RealtimeTest extends CommerceFixtures {
              Listener stranger = signedIn(register(Role.CUSTOMER))) {
             String id = placed(customer, orderData(shop, product, 1, "PICKUP", 1500)).get("id").asText();
 
-            assertThat(merchant.next()).contains("order.updated", id);
+            // Llegan en cualquier orden: el cambio del pedido y su bandeja de avisos
+            assertThat(java.util.List.of(merchant.next(), merchant.next()))
+                    .anySatisfy(m -> assertThat(m).contains("order.updated", id))
+                    .anySatisfy(m -> assertThat(m).isEqualTo("{\"type\":\"notifications.updated\"}"));
             // El aviso no lleva datos del pedido
             assertThat(buyer.next()).contains("order.updated", id).doesNotContain("Pin", "1500");
             assertThat(stranger.messages.poll(700, TimeUnit.MILLISECONDS)).isNull();

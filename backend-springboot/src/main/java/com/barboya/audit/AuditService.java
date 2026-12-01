@@ -17,6 +17,13 @@ public class AuditService {
         this.clock = clock;
     }
 
+    /** Para consultas que se repiten solas: deja constancia solo de la primera. */
+    public void recordOnce(AuditAction action, UUID actorId, UUID targetId, String detail, ClientInfo client) {
+        if (!events.existsByActorIdAndActionAndDetail(actorId, action, detail)) {
+            record(action, actorId, targetId, detail, client);
+        }
+    }
+
     /** Se guarda dentro de la transaccion de quien llama: accion y registro van juntos. */
     public void record(AuditAction action, UUID actorId, UUID targetId, String detail, ClientInfo client) {
         String text = detail == null || detail.length() <= 500 ? detail : detail.substring(0, 500);

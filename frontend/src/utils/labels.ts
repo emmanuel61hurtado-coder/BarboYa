@@ -3,8 +3,6 @@ import type { Role, UserStatus } from '../services/api/types'
 export const ROLE_LABELS: Record<Role, string> = {
   CUSTOMER: 'Cliente',
   COURIER: 'Domiciliario',
-  MOTO_DRIVER: 'Mototaxista',
-  CAR_DRIVER: 'Conductor de automóvil',
   RESTAURANT: 'Restaurante',
   STORE: 'Tienda o comercio',
   ADMIN: 'Administrador',
@@ -44,14 +42,29 @@ const ACTION_LABELS: Record<string, string> = {
   RATING_HIDDEN: 'Calificación ocultada',
   RATING_RESTORED: 'Calificación visible de nuevo',
   ACCOUNT_DELETED: 'Cuenta eliminada por su titular',
+  LOGIN_MFA_FAILED: 'Código de verificación incorrecto',
+  MFA_ENABLED: 'Segundo factor activado',
+  MFA_DISABLED: 'Segundo factor desactivado',
+  MFA_RECOVERY_USED: 'Ingreso con código de respaldo',
+  MFA_RECOVERY_REGENERATED: 'Códigos de respaldo renovados',
+  MFA_RESET_BY_STAFF: 'Segundo factor retirado por el equipo',
+  CHAT_VIEWED: 'Mensajes de un pedido revisados por el equipo',
+  PRICING_CHANGED: 'Recargos de domicilio cambiados',
+  SOS_STARTED: 'Alerta SOS activada',
+  SOS_ENDED: 'Alerta SOS desactivada',
+  SOS_VIEWED: 'Alerta SOS revisada por el equipo',
+  SOS_ATTENDED: 'Alerta SOS marcada como atendida',
 }
 
 export const actionLabel = (action: string) => ACTION_LABELS[action] ?? action
 
-const dateFormat = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeStyle: 'short' })
+/** Las horas son siempre las de Colombia, sin importar la zona del dispositivo. */
+const timeZone = 'America/Bogota'
+
+const dateFormat = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeStyle: 'short', timeZone })
 
 export const formatDate = (iso: string) => dateFormat.format(new Date(iso))
 
-const timeFormat = new Intl.DateTimeFormat('es-CO', { timeStyle: 'short' })
+const timeFormat = new Intl.DateTimeFormat('es-CO', { timeStyle: 'short', timeZone })
 
 export const formatTime = (iso: string) => timeFormat.format(new Date(iso))

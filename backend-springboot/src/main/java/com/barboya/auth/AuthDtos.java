@@ -39,7 +39,9 @@ public final class AuthDtos {
 
     public record LoginRequest(
             @NotBlank @Size(max = 254) String identifier,
-            @NotBlank @Size(max = 128) String password) {
+            @NotBlank @Size(max = 128) String password,
+            /* Codigo de la aplicacion o de respaldo, si la cuenta tiene segundo factor */
+            @Size(max = 40) String code) {
 
         @Override
         public String toString() {
@@ -78,8 +80,11 @@ public final class AuthDtos {
 
     public record AccessEvent(String action, String ip, String userAgent, Instant at) {
 
+        /** La red y el dispositivo solo se muestran de lo que hizo la propia persona. */
         static AccessEvent from(AuditEvent event) {
-            return new AccessEvent(event.getAction().name(), event.getIp(), event.getUserAgent(), event.getCreatedAt());
+            boolean own = event.getActorId() == null || event.getActorId().equals(event.getTargetId());
+            return new AccessEvent(event.getAction().name(), own ? event.getIp() : null,
+                    own ? event.getUserAgent() : null, event.getCreatedAt());
         }
     }
 }

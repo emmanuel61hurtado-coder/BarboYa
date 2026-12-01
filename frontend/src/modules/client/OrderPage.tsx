@@ -8,6 +8,8 @@ import { ORDER_STATUS_LABELS } from '../../utils/commerce'
 import { formatDate, formatTime } from '../../utils/labels'
 import { claimLink } from '../support/labels'
 import { ratingApi } from '../../services/api/ratings'
+import { OrderChat } from '../chat/OrderChat'
+import { OrderReturnsCard } from '../returns/OrderReturnsCard'
 import { OrderRatingCard } from '../ratings/OrderRatingCard'
 import { RatingBadge } from '../ratings/Stars'
 import { OrderSummary, StatusBadge } from '../orders/OrderSummary'
@@ -117,6 +119,9 @@ function OrderView({ order }: { order: Order }) {
         </Card>
       )}
       {order.courier && <CourierCard order={order} />}
+      {['PLACED', 'PREPARING', 'READY', 'OUT_FOR_DELIVERY', 'DELIVERED'].includes(order.status) && (
+        <OrderChat orderId={order.id} />
+      )}
       {order.status === 'DELIVERED' && ratings && (
         <OrderRatingCard
           orderId={order.id}
@@ -124,6 +129,7 @@ function OrderView({ order }: { order: Order }) {
           names={{ BUSINESS: order.businessName, COURIER: order.courier?.name ?? 'Domiciliario' }}
         />
       )}
+      {order.status === 'DELIVERED' && <OrderReturnsCard orderId={order.id} />}
       {order.hasEvidence && (
         <Card title="Foto de la entrega">
           <DocumentPreview label="Foto de la entrega" contentType="image/*" load={() => orderApi.evidence(order.id)} />

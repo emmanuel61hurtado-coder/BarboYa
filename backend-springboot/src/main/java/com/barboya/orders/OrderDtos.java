@@ -39,6 +39,10 @@ public final class OrderDtos {
             Instant scheduledFor) {
     }
 
+    /** Una compra en varios comercios: un pedido por cada uno. */
+    public record BatchRequest(@NotNull @Size(min = 2, max = 4) List<@Valid @NotNull PlaceOrderRequest> orders) {
+    }
+
     public record PickupRequest(
             @NotBlank @Pattern(regexp = "^\\d{4}$", message = "El codigo tiene 4 digitos") String code) {
     }

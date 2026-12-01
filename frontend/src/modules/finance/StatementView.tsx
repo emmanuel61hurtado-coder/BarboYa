@@ -15,7 +15,10 @@ export function StatementView({ statement, onPage, actions }: {
     <div className="space-y-4">
       <dl className="grid gap-2 sm:grid-cols-3">
         {[
-          ['Deuda pendiente', formatCop(statement.balanceCop)],
+          // Negativo: una devolución abonó una comisión que ya estaba pagada
+          statement.balanceCop < 0
+            ? ['Saldo a tu favor', formatCop(-statement.balanceCop)]
+            : ['Deuda pendiente', formatCop(statement.balanceCop)],
           ['Tope permitido', formatCop(statement.debtLimitCop)],
           ['Comisión', `${(statement.commissionBps / 100).toLocaleString('es-CO')} %`],
         ].map(([term, value]) => (

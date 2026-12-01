@@ -17,6 +17,7 @@ import { OrderSummary, StatusBadge } from '../orders/OrderSummary'
 import { formatCop } from '../../utils/commerce'
 import { DocumentPreview } from '../couriers/DocumentPreview'
 import { VEHICLE_LABELS } from '../couriers/labels'
+import { OrderChat } from '../chat/OrderChat'
 
 export function OrderBoardPage() {
   const [finished, setFinished] = useState(false)
@@ -120,6 +121,9 @@ function ShopOrder({ order }: { order: Order }) {
         <DocumentPreview label="Foto de la entrega" contentType="image/*" load={() => shopApi.evidence(order.id)} />
       )}
       <Actions order={order} />
+      {['PLACED', 'PREPARING', 'READY', 'OUT_FOR_DELIVERY', 'DELIVERED'].includes(order.status) && (
+        <OrderChat orderId={order.id} />
+      )}
       <Link to={claimLink(order)} className="inline-block text-xs text-sky-400 hover:underline">
         Reportar un problema con este pedido
       </Link>

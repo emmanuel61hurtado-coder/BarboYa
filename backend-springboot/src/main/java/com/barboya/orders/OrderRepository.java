@@ -58,6 +58,12 @@ public interface OrderRepository extends JpaRepository<CustomerOrder, UUID> {
             + "or o.courierId = :user or o.businessId in (select b.id from Business b where b.ownerId = :user))")
     long countParticipating(@Param("user") UUID userId, @Param("statuses") Collection<OrderStatus> statuses);
 
+    /** Pedidos para ya que esperan domiciliario. */
+    long countByFulfillmentAndCourierIdIsNullAndScheduledForIsNullAndStatusIn(
+            CustomerOrder.Fulfillment fulfillment, Collection<OrderStatus> statuses);
+
+    long countByCourierIdIsNotNullAndStatusIn(Collection<OrderStatus> statuses);
+
     Page<CustomerOrder> findByNumber(Long number, Pageable pageable);
 
     Page<CustomerOrder> findByStatusIn(Collection<OrderStatus> statuses, Pageable pageable);

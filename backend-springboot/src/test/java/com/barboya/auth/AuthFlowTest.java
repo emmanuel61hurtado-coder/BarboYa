@@ -59,7 +59,7 @@ class AuthFlowTest extends IntegrationTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = Role.class, names = {"COURIER", "MOTO_DRIVER", "CAR_DRIVER", "RESTAURANT", "STORE"})
+    @EnumSource(value = Role.class, names = {"COURIER", "RESTAURANT", "STORE"})
     void serviceProvidersStartPendingHumanReview(Role role) throws Exception {
         mvc.perform(get("/api/v1/users/me").header("Authorization", register(role).bearer()))
                 .andExpect(jsonPath("$.status").value("PENDING_VERIFICATION"));

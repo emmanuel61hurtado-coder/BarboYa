@@ -60,7 +60,7 @@ export function HomePage() {
           </Button>
         )}
         <p className="text-sm text-slate-400">
-          Los viajes y los pagos en línea todavía no están disponibles.
+          Pedidos y domicilios en Barbosa, con pago en efectivo.
         </p>
       </Card>
     </>

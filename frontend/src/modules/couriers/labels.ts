@@ -1,4 +1,5 @@
 import type { CourierDocument, VehicleType } from '../../services/api/courier'
+import { todayInColombia } from '../../utils/dates'
 
 export const VEHICLE_LABELS: Record<VehicleType, string> = {
   BICYCLE: 'Bicicleta',
@@ -15,8 +16,4 @@ export function documentState(document: CourierDocument | undefined) {
 /** Las fechas sin hora se muestran tal cual, sin cambiar de día por la zona horaria. */
 export const formatDay = (day: string) => day.split('-').reverse().join('/')
 
-export function today() {
-  const now = new Date()
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-}
+export const today = () => todayInColombia()

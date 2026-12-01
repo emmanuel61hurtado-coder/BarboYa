@@ -64,6 +64,9 @@ class OrderLifecycle {
 
     void move(CustomerOrder order, OrderStatus next, UUID merchantId, UUID actorId, String note) {
         order.setStatus(next);
+        // Un pedido para despues se ofrece cuando se acerca su hora, no ahora
+        boolean offered = next == OrderStatus.PREPARING && order.getCourierId() == null
+                && order.getFulfillment() == CustomerOrder.Fulfillment.COURIER && order.getScheduledFor() == null;
         if (OrderStatus.FINISHED.contains(next)) {
             endService(order, next == OrderStatus.DELIVERED ? ServicePeriod.Outcome.DELIVERED
                     : next == OrderStatus.FAILED ? ServicePeriod.Outcome.FAILED : ServicePeriod.Outcome.CANCELLED);
@@ -72,6 +75,14 @@ class OrderLifecycle {
             order.setStatusReason(note);
         }
         record(order, merchantId, actorId, note);
+        announce(order, merchantId, actorId, offered);
+    }
+
+    /** Para quienes deban enterarse del nuevo estado. */
+    void announce(CustomerOrder order, UUID merchantId, UUID actorId, boolean offeredToCouriers) {
+        publisher.publishEvent(new OrderStatusChanged(order.getId(), order.getNumber(), order.getStatus(),
+                order.getFulfillment() == CustomerOrder.Fulfillment.PICKUP, offeredToCouriers, order.getCustomerId(),
+                merchantId, order.getCourierId(), actorId));
     }
 
     /** Anota el hecho y avisa en vivo cuando la transaccion quede confirmada. */
@@ -126,6 +137,7 @@ class OrderLifecycle {
         }
         order.setDeliveredAt(clock.instant());
         move(order, OrderStatus.DELIVERED, merchantId, actorId, "Entrega confirmada con PIN");
+        publisher.publishEvent(new OrderDelivered(order.getId(), order.getTotalCop(), order.getDeliveredAt()));
         // La comision se causa al entregar, en la misma transaccion
         ledger.chargeCommission(merchantId, order.getId(), order.getMerchantCommissionCop());
         if (order.getCourierId() != null) {

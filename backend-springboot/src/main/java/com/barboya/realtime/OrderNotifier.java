@@ -1,5 +1,6 @@
 package com.barboya.realtime;
 
+import com.barboya.chat.ChatMessageSent;
 import com.barboya.couriers.CourierPresence;
 import com.barboya.couriers.CourierPresenceRepository;
 import com.barboya.orders.OrderChanged;
@@ -31,6 +32,12 @@ class OrderNotifier {
     @TransactionalEventListener
     public void ticketChanged(TicketChanged event) {
         socket.sendTo(Set.of(event.openerId()), Map.of("type", "tickets.updated"));
+    }
+
+    @Async
+    @TransactionalEventListener
+    public void chatMessage(ChatMessageSent event) {
+        socket.sendTo(Set.of(event.recipientId()), Map.of("type", "chat.updated", "orderId", event.orderId()));
     }
 
     @Async

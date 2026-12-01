@@ -1,16 +1,15 @@
 package com.barboya.businesses;
 
+import com.barboya.common.Geo;
 import com.barboya.businesses.BusinessDtos.BusinessRequest;
 import com.barboya.businesses.BusinessDtos.BusinessResponse;
 import com.barboya.businesses.BusinessDtos.MenuItem;
 import com.barboya.businesses.BusinessDtos.PageResponse;
 import com.barboya.businesses.BusinessDtos.ProductRequest;
 import com.barboya.businesses.BusinessDtos.ProductResponse;
-import com.barboya.businesses.BusinessDtos.PromotionRequest;
 import com.barboya.businesses.BusinessDtos.Store;
 import com.barboya.businesses.BusinessDtos.StoreSummary;
 import com.barboya.common.ApiException;
-import com.barboya.common.Colombia;
 import com.barboya.common.Contacts;
 import com.barboya.config.FeatureProperties;
 import com.barboya.finance.LedgerService;
@@ -23,9 +22,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.stream.Collectors;
+import java.util.function.Function;
+import java.util.Map;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -34,7 +35,6 @@ import java.util.UUID;
 @Transactional
 public class BusinessService {
 
-    private static final int MAX_PROMOTION_DAYS = 90;
 
     private final BusinessRepository businesses;
     private final ProductRepository products;
@@ -136,81 +136,51 @@ public class BusinessService {
 
     @Transactional(readOnly = true)
     public List<ProductResponse> ownedProducts(UUID ownerId) {
-        LocalDate today = Colombia.today(clock);
         return products.findByBusinessIdAndArchivedFalseOrderByCategoryAscNameAsc(requireOwned(ownerId).getId())
-                .stream().map(p -> ProductResponse.from(p, today)).toList();
-    }
-
-    public ProductResponse setPromotion(UUID ownerId, UUID productId, PromotionRequest request) {
-        Product product = requireProduct(ownerId, productId);
-        LocalDate today = Colombia.today(clock);
-        if (request.priceCop() >= product.getPriceCop()) {
-            throw invalidPromotion("El precio de la promocion debe ser menor que el precio normal");
-        }
-        if (request.endsOn().isBefore(request.startsOn()) || request.endsOn().isBefore(today)) {
-            throw invalidPromotion("Revisa las fechas: la promocion debe terminar hoy o despues");
-        }
-        if (request.endsOn().isAfter(today.plusDays(MAX_PROMOTION_DAYS))) {
-            throw invalidPromotion("La promocion puede terminar maximo en 90 dias");
-        }
-        // Una promocion anunciada obliga hasta su fecha final: solo se puede mejorar
-        if (product.onPromotion(today) && (request.priceCop() > product.getPromoPriceCop()
-                || request.startsOn().isAfter(today) || request.endsOn().isBefore(product.getPromoEndsOn()))) {
-            throw bindingPromotion("La promocion vigente solo se puede mejorar: bajar su precio o ampliar su fecha");
-        }
-        product.promote(request.priceCop(), request.startsOn(), request.endsOn());
-        product.setUpdatedAt(clock.instant());
-        return ProductResponse.from(products.saveAndFlush(product), today);
-    }
-
-    public ProductResponse removePromotion(UUID ownerId, UUID productId) {
-        Product product = requireProduct(ownerId, productId);
-        LocalDate today = Colombia.today(clock);
-        if (product.onPromotion(today)) {
-            throw bindingPromotion("La ley obliga a cumplir una promocion anunciada hasta su fecha final");
-        }
-        product.endPromotion();
-        product.setUpdatedAt(clock.instant());
-        return ProductResponse.from(products.saveAndFlush(product), today);
+                .stream().map(ProductResponse::from).toList();
     }
 
     public ProductResponse addProduct(UUID ownerId, ProductRequest request) {
         Product product = Product.create(requireOwned(ownerId).getId(), clock.instant());
         apply(product, request);
-        return ProductResponse.from(products.saveAndFlush(product), Colombia.today(clock));
+        return ProductResponse.from(products.saveAndFlush(product));
     }
 
     public ProductResponse updateProduct(UUID ownerId, UUID productId, ProductRequest request) {
         Product product = requireProduct(ownerId, productId);
-        LocalDate today = Colombia.today(clock);
-        if (product.getPromoPriceCop() != null) {
-            if (product.getPromoEndsOn().isBefore(today)) {
-                product.endPromotion();
-            } else if (product.onPromotion(today) && request.priceCop() > product.getPriceCop()) {
-                // Subirlo agrandaria artificialmente el descuento que se esta mostrando
-                throw bindingPromotion("No puedes subir el precio normal mientras la promocion esta vigente");
-            } else if (request.priceCop() <= product.getPromoPriceCop()) {
-                throw new ApiException(HttpStatus.CONFLICT, "PROMOTION_CONFLICT",
-                        "El precio debe ser mayor que el de la promocion; quitala o cambiala primero");
-            }
-        }
         apply(product, request);
-        return ProductResponse.from(products.saveAndFlush(product), today);
+        return ProductResponse.from(products.saveAndFlush(product));
     }
 
 
     @Transactional(readOnly = true)
-    public PageResponse<StoreSummary> search(String text, Business.Category category, int page, int size) {
+    public PageResponse<StoreSummary> search(String text, Business.Category category, Integer maxPriceCop,
+                                             StoreSort sort, Geo.Point from, int page, int size) {
+        if (sort == StoreSort.NEAREST && from == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "LOCATION_REQUIRED",
+                    "Para ordenar por cercania necesitamos tu ubicacion");
+        }
         String term = text == null ? "" : text.trim().toLowerCase(Locale.ROOT);
         // Los comodines escritos por el usuario se buscan como texto normal
         String pattern = "%" + term.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
-        var result = businesses.search(pattern, category,
+        var result = businesses.search(pattern, category == null ? null : category.name(), maxPriceCop,
+                sort.name(), from == null ? 0 : from.latitude(), from == null ? 0 : from.longitude(),
+                from == null ? 1 : Math.cos(Math.toRadians(from.latitude())),
                 PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, 50)));
+        Map<UUID, Business> found = businesses
+                .findAllById(result.map(BusinessRepository.Match::getId).getContent()).stream()
+                .collect(Collectors.toMap(Business::getId, Function.identity()));
         // Con la deuda por encima del tope se muestra cerrado
-        var blocked = ledger.overLimit(result.map(Business::getOwnerId).getContent());
+        var blocked = ledger.overLimit(found.values().stream().map(Business::getOwnerId).toList());
         Instant now = clock.instant();
         return new PageResponse<>(
-                result.map(b -> summary(b, now, !blocked.contains(b.getOwnerId()))).getContent(),
+                result.map(match -> {
+                    Business b = found.get(match.getId());
+                    Double distance = from == null || b.getLatitude() == null ? null : Geo.round(
+                            Geo.distanceKm(from, new Geo.Point(b.getLatitude(), b.getLongitude())));
+                    return summary(b, now, !blocked.contains(b.getOwnerId()))
+                            .found(distance, match.getFromPrice());
+                }).getContent(),
                 result.getNumber(), result.getSize(), result.getTotalElements());
     }
 
@@ -219,9 +189,8 @@ public class BusinessService {
         Business business = businesses.findById(businessId)
                 .filter(b -> isApproved(b.getOwnerId()))
                 .orElseThrow(BusinessService::notFound);
-        LocalDate today = Colombia.today(clock);
         List<MenuItem> menu = products.findByBusinessIdAndArchivedFalseOrderByCategoryAscNameAsc(businessId)
-                .stream().filter(Product::isAvailable).map(p -> MenuItem.from(p, today)).toList();
+                .stream().filter(Product::isAvailable).map(MenuItem::from).toList();
         boolean open = business.isAcceptingOrders() && business.isOpenAt(clock.instant())
                 && !ledger.isOverLimit(business.getOwnerId());
         return new Store(summary(business, clock.instant(), !ledger.isOverLimit(business.getOwnerId())),
@@ -278,14 +247,6 @@ public class BusinessService {
     }
 
     /** Estatuto del Consumidor (Ley 1480 de 2011), articulo 33. */
-    private static ApiException bindingPromotion(String message) {
-        return new ApiException(HttpStatus.CONFLICT, "PROMOTION_BINDING", message);
-    }
-
-    private static ApiException invalidPromotion(String message) {
-        return new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PROMOTION", message);
-    }
-
     private static ApiException notFound() {
         return new ApiException(HttpStatus.NOT_FOUND, "BUSINESS_NOT_FOUND", "Comercio no encontrado");
     }

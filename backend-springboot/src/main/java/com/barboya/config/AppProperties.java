@@ -24,7 +24,8 @@ public record AppProperties(
             Duration lockDuration,
             @DefaultValue("true") boolean cookieSecure,
             int authRequestsPerMinute,
-            @DefaultValue List<String> corsAllowedOrigins) {
+            @DefaultValue List<String> corsAllowedOrigins,
+            @DefaultValue("false") boolean requireStaffMfa) {
     }
 
     public record Codes(Duration ttl, int maxAttempts, Duration resendCooldown, int maxPerDay) {

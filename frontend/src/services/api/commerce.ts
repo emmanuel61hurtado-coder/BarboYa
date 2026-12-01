@@ -67,13 +67,6 @@ export type Product = Omit<ProductInput, 'description'> & {
   id: string
   description: string | null
   photoUrl: string | null
-  promotion: (PromotionInput & { active: boolean }) | null
-}
-
-export interface PromotionInput {
-  priceCop: number
-  startsOn: string
-  endsOn: string
 }
 
 export interface StoreSummary {
@@ -91,6 +84,9 @@ export interface StoreSummary {
   longitude: number | null
   /** Recibe pedidos para más tarde, aunque ahora esté cerrado por horario. */
   acceptsScheduled: boolean
+  /** Solo en las búsquedas. */
+  distanceKm: number | null
+  fromPriceCop: number | null
 }
 
 export interface MenuItem {
@@ -101,11 +97,6 @@ export interface MenuItem {
   priceCop: number
   soldOut: boolean
   photoUrl: string | null
-  /** Con promoción: el precio normal; priceCop es lo que se cobra. */
-  regularPriceCop: number | null
-  promoEndsOn: string | null
-  /** La rebaja depende de las existencias y hay que avisarlo. */
-  promoWhileStockLasts: boolean
 }
 
 export interface Store {
@@ -213,10 +204,6 @@ export const shopApi = {
     return (await http.post<Product>(`/merchant/products/${id}/photo`, form, { timeout: 60_000 })).data
   },
   removePhoto: async (id: string) => (await http.delete<Product>(`/merchant/products/${id}/photo`)).data,
-  setPromotion: async (id: string, data: PromotionInput) =>
-    (await http.put<Product>(`/merchant/products/${id}/promotion`, data)).data,
-  removePromotion: async (id: string) =>
-    (await http.delete<Product>(`/merchant/products/${id}/promotion`)).data,
   saveProduct: async (data: ProductInput, id?: string) =>
     (id
       ? await http.put<Product>(`/merchant/products/${id}`, data)
@@ -232,23 +219,54 @@ export const shopApi = {
   reviewBusiness: (ownerId: string) => optional(http.get<Business>(`/admin/users/${ownerId}/business`)),
 }
 
+export interface DeliveryQuote {
+  distanceKm: number
+  feeCop: number
+  baseCop: number
+  surcharges: { reason: 'NIGHT' | 'HIGH_DEMAND' | 'WEATHER'; percent: number }[]
+}
+
+export type StoreSort = 'DEFAULT' | 'NEAREST' | 'CHEAPEST'
+
+export interface StoreSearch {
+  q: string
+  category: Category | ''
+  maxPrice?: number
+  sort: StoreSort
+  /** Solo se envía para ordenar o mostrar distancias; no se guarda. */
+  from?: Point
+  page: number
+}
+
 export const catalogApi = {
-  search: async (q: string, category: Category | '', page: number) =>
+  search: async ({ q, category, maxPrice, sort, from, page }: StoreSearch) =>
     (
       await http.get<Page<StoreSummary>>('/catalog/businesses', {
-        params: { q: q || undefined, category: category || undefined, page, size: 20 },
+        params: {
+          q: q || undefined,
+          category: category || undefined,
+          maxPrice,
+          sort,
+          lat: from?.latitude,
+          lng: from?.longitude,
+          page,
+          size: 20,
+        },
       })
     ).data,
   store: async (id: string) => (await http.get<Store>(`/catalog/businesses/${id}`)).data,
-  quote: async (id: string, point: Point) =>
+  quote: async (id: string, point: Point, at?: string) =>
     (
-      await http.get<{ distanceKm: number; feeCop: number }>(`/catalog/businesses/${id}/delivery-quote`, {
-        params: { lat: point.latitude, lng: point.longitude },
+      await http.get<DeliveryQuote>(`/catalog/businesses/${id}/delivery-quote`, {
+        params: { lat: point.latitude, lng: point.longitude, at },
       })
     ).data,
 }
 
 export const orderApi = {
+  /** Varios comercios: se crean todos los pedidos o ninguno. */
+  placeAll: async (orders: NewOrder[], key: string) =>
+    (await http.post<Order[]>('/orders/batch', { orders }, { headers: { 'Idempotency-Key': key } })).data,
   /** Repetir con la misma clave devuelve el mismo pedido, nunca crea otro. */
   place: async (order: NewOrder, idempotencyKey: string) =>
     (await http.post<Order>('/orders', order, { headers: { 'Idempotency-Key': idempotencyKey } })).data,

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { cn } from '../../utils/cn'
 import { formatDay } from '../../utils/dates'
 import { niceMax } from './scale'
 
@@ -42,12 +43,16 @@ export function DailyChart({ title, days, value, format }: {
           <span>{compact.format(max / 2)}</span>
           <span>0</span>
         </div>
-        <div className="min-w-0 flex-1 overflow-x-auto">
-          <div className="relative h-40" style={{ minWidth: days.length * 4 }}>
+        {/* Sin desplazamiento: lo más reciente, a la derecha, nunca queda fuera de la vista */}
+        <div className="min-w-0 flex-1">
+          <div className="relative h-40">
             {[0, 50, 100].map((top) => (
               <div key={top} aria-hidden className="absolute inset-x-0 h-px bg-slate-700/60" style={{ top: `${top}%` }} />
             ))}
-            <div className="absolute inset-0 flex items-stretch gap-0.5" onPointerLeave={() => setActive(null)}>
+            <div
+              className={cn('absolute inset-0 flex items-stretch', days.length > 31 ? 'gap-px' : 'gap-0.5')}
+              onPointerLeave={() => setActive(null)}
+            >
               {days.map((day, index) => (
                 // Toda la franja del día responde, no solo la parte pintada
                 <button

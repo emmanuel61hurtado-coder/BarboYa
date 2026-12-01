@@ -1,6 +1,7 @@
 package com.barboya.orders;
 
 import com.barboya.common.ApiException;
+import com.barboya.orders.OrderDtos.BatchRequest;
 import com.barboya.orders.OrderDtos.OrderPage;
 import com.barboya.orders.OrderDtos.OrderResponse;
 import com.barboya.orders.OrderDtos.PlaceOrderRequest;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -43,6 +45,19 @@ public class CustomerOrderController {
                     "Falta el identificador de la operacion");
         }
         return service.place(user.id(), key, body);
+    }
+
+    @PostMapping("/batch")
+    @ResponseStatus(HttpStatus.CREATED)
+    public List<OrderResponse> placeAll(@AuthenticationPrincipal AuthUser user,
+                                        @RequestHeader(name = "Idempotency-Key", required = false) String key,
+                                        @Valid @RequestBody BatchRequest body) {
+        // Deja sitio para el sufijo que distingue cada pedido
+        if (key == null || !key.matches("^[A-Za-z0-9-]{16,60}$")) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "IDEMPOTENCY_KEY_REQUIRED",
+                    "Falta el identificador de la operacion");
+        }
+        return service.placeAll(user.id(), key, body.orders());
     }
 
     @GetMapping

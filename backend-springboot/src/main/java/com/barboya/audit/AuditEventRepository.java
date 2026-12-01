@@ -12,4 +12,6 @@ public interface AuditEventRepository extends JpaRepository<AuditEvent, UUID> {
     List<AuditEvent> findTop50ByTargetIdOrderByCreatedAtDesc(UUID targetId);
 
     Page<AuditEvent> findAllByOrderByCreatedAtDesc(Pageable pageable);
+
+    boolean existsByActorIdAndActionAndDetail(UUID actorId, AuditAction action, String detail);
 }

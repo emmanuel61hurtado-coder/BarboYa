@@ -61,7 +61,9 @@ public interface LedgerLineRepository extends JpaRepository<LedgerLine, UUID> {
     @Query(value = """
             select count(*) as orders,
                    coalesce(sum(total_cop), 0) as salesCop,
-                   coalesce(sum(merchant_commission_cop + courier_commission_cop), 0) as commissionsCop
+                   coalesce(sum(merchant_commission_cop + courier_commission_cop), 0)
+                       - (select coalesce(sum(amount_cop), 0) from ledger_entries
+                          where kind = 'RETURN' and created_at >= :since) as commissionsCop
             from orders where status = 'DELIVERED' and delivered_at >= :since""", nativeQuery = true)
     Activity activitySince(@Param("since") Instant since);
 }

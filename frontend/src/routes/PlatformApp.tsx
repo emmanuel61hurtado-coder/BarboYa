@@ -43,7 +43,7 @@ function SessionGate() {
   return <AppRoutes />
 }
 
-/** Interfaz conectada a la API /api/v1 (modo `v1`). */
+/** La aplicación, conectada a la API /api/v1. */
 export default function PlatformApp() {
   return (
     <QueryClientProvider client={queryClient}>

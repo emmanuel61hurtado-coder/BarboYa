@@ -136,6 +136,8 @@ public class CourierDeliveryService {
         order.setPickupAttempts(0);
         lifecycle.startService(order);
         lifecycle.record(order, business.getOwnerId(), courierId, "Domiciliario asignado");
+        publisher.publishEvent(new CourierAssigned(order.getId(), order.getNumber(), order.getCustomerId(),
+                business.getOwnerId()));
         return view(orders.saveAndFlush(order));
     }
 

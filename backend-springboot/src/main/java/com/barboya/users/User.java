@@ -38,6 +38,10 @@ public class User {
 
     private Instant emailVerifiedAt;
     private int failedLogins;
+    /** Secreto del segundo factor, cifrado. */
+    private String mfaSecret;
+    private Instant mfaEnabledAt;
+    private Long mfaLastStep;
     private Instant lockedUntil;
     /** Cuando se elimino la cuenta; sus datos personales ya fueron reemplazados. */
     private Instant deletedAt;

@@ -227,7 +227,7 @@ class LedgerTest extends CommerceFixtures {
     }
 
     @ParameterizedTest
-    @CsvSource({"CUSTOMER", "MOTO_DRIVER"})
+    @CsvSource("CUSTOMER")
     void accountsAreOnlyVisibleToTheirOwnersAndStaff(Role role) throws Exception {
         Account actor = register(role);
 

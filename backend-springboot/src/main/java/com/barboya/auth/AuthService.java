@@ -8,7 +8,6 @@ import com.barboya.common.ApiException;
 import com.barboya.common.ClientInfo;
 import com.barboya.common.Contacts;
 import com.barboya.config.AppProperties;
-import com.barboya.config.FeatureProperties;
 import com.barboya.legal.LegalService;
 import com.barboya.notifications.MailRequested;
 import com.barboya.security.JwtService;
@@ -55,16 +54,18 @@ public class AuthService {
     private final AppProperties.Security settings;
     private final Clock clock;
     private final LegalService legal;
-    private final FeatureProperties features;
+    private final LoginGuard guard;
+    private final MfaService mfa;
     /** Iguala el tiempo de respuesta cuando la cuenta no existe. */
     private final String decoyHash;
 
     public AuthService(UserRepository users, AuthSessionRepository sessions, RefreshTokenRepository refreshTokens,
                        PasswordEncoder encoder, JwtService jwt, AuditService audit,
                        ApplicationEventPublisher events, AppProperties properties, Clock clock,
-                       LegalService legal, FeatureProperties features) {
+                       LegalService legal, LoginGuard guard, MfaService mfa) {
+        this.guard = guard;
+        this.mfa = mfa;
         this.legal = legal;
-        this.features = features;
         this.users = users;
         this.sessions = sessions;
         this.refreshTokens = refreshTokens;
@@ -83,10 +84,6 @@ public class AuthService {
         if (role.isStaff()) {
             throw new ApiException(HttpStatus.FORBIDDEN, "ROLE_NOT_ALLOWED",
                     "Ese rol no se puede registrar de forma publica");
-        }
-        if ((role == Role.MOTO_DRIVER || role == Role.CAR_DRIVER) && !features.driverRegistration()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "ROLE_UNAVAILABLE",
-                    "El transporte de pasajeros no esta disponible");
         }
         if (!Boolean.TRUE.equals(request.adult())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "ADULT_REQUIRED",
@@ -131,14 +128,8 @@ public class AuthService {
             throw invalidCredentials();
         }
         if (!passwordMatches) {
-            user.setFailedLogins(user.getFailedLogins() + 1);
-            if (user.getFailedLogins() >= settings.maxFailedLogins()) {
-                user.setFailedLogins(0);
-                user.setLockedUntil(now.plus(settings.lockDuration()));
-                audit.record(AuditAction.LOGIN_LOCKED, null, user.getId(), null, client);
-            } else {
-                audit.record(AuditAction.LOGIN_FAILED, null, user.getId(), null, client);
-            }
+            AuditAction failure = guard.fail(user, now) ? AuditAction.LOGIN_LOCKED : AuditAction.LOGIN_FAILED;
+            audit.record(failure, null, user.getId(), null, client);
             throw invalidCredentials();
         }
         if (user.isSuspended()) {
@@ -146,6 +137,9 @@ public class AuthService {
             throw new ApiException(HttpStatus.FORBIDDEN, "ACCOUNT_SUSPENDED", "Tu cuenta esta suspendida");
         }
 
+        if (user.getMfaEnabledAt() != null) {
+            requireSecondFactor(user, request.code(), now, client);
+        }
         user.setFailedLogins(0);
         user.setLockedUntil(null);
         boolean newDevice = sessions.existsByUserId(user.getId())
@@ -208,16 +202,31 @@ public class AuthService {
         boolean matches = encoder.matches(password, user.getPasswordHash());
         if (user.isLocked(now) || !matches) {
             if (!user.isLocked(now)) {
-                user.setFailedLogins(user.getFailedLogins() + 1);
-                if (user.getFailedLogins() >= settings.maxFailedLogins()) {
-                    user.setFailedLogins(0);
-                    user.setLockedUntil(now.plus(settings.lockDuration()));
-                }
+                guard.fail(user, now);
             }
             throw new ApiException(HttpStatus.BAD_REQUEST, "WRONG_PASSWORD",
                     "Contrasena incorrecta. Tras varios intentos la cuenta se bloquea unos minutos");
         }
-        user.setFailedLogins(0);
+        // Con segundo factor el contador tambien cuenta codigos fallidos: solo un codigo
+        // correcto lo reinicia, o bastaria la contrasena para seguir adivinando
+        if (user.getMfaEnabledAt() == null) {
+            user.setFailedLogins(0);
+        }
+    }
+
+    /** Solo se llega aqui con la contrasena correcta; el contador no se reinicia hasta pasar. */
+    private void requireSecondFactor(User user, String code, Instant now, ClientInfo client) {
+        if (code == null || code.isBlank()) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "MFA_REQUIRED",
+                    "Escribe el codigo de tu aplicacion de autenticacion o uno de respaldo");
+        }
+        if (!mfa.accept(user, code, client)) {
+            boolean locked = guard.fail(user, now);
+            audit.record(locked ? AuditAction.LOGIN_LOCKED : AuditAction.LOGIN_MFA_FAILED, null, user.getId(),
+                    null, client);
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "MFA_INVALID",
+                    "Codigo incorrecto o ya usado. Espera el siguiente e intenta de nuevo");
+        }
     }
 
     @Transactional

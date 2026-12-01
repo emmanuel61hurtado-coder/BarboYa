@@ -9,6 +9,14 @@ import { ForgotPasswordPage } from '../modules/auth/ForgotPasswordPage'
 import { HomePage } from '../modules/account/HomePage'
 import { SecurityPage } from '../modules/account/SecurityPage'
 import { UsersPage } from '../modules/admin/UsersPage'
+import { BlockchainPage } from '../modules/admin/BlockchainPage'
+import { PricingPage } from '../modules/admin/PricingPage'
+import { NotificationsPage } from '../modules/notifications/NotificationsPage'
+import { CartPage } from '../modules/client/CartPage'
+import { EmergencyPage } from '../modules/safety/EmergencyPage'
+import { SharedSosPage } from '../modules/safety/SharedSosPage'
+import { SosPage } from '../modules/admin/SosPage'
+import { ShopReturnsPage } from '../modules/returns/ShopReturnsPage'
 import { AuditPage } from '../modules/admin/AuditPage'
 import { NewAdminPage } from '../modules/admin/NewAdminPage'
 import { ExplorePage } from '../modules/client/ExplorePage'
@@ -63,6 +71,7 @@ export function AppRoutes() {
     <Routes>
       <Route path="/terminos" element={<LegalPage slug="terminos" />} />
       <Route path="/privacidad" element={<LegalPage slug="privacidad" />} />
+      <Route path="/sos" element={<SharedSosPage />} />
       <Route element={<SignedOut />}>
         <Route element={<AuthLayout />}>
           <Route path="/ingresar" element={<LoginPage />} />
@@ -74,6 +83,8 @@ export function AppRoutes() {
         <Route element={<AppLayout />}>
           <Route path="/" element={<HomePage />} />
           <Route path="/seguridad" element={<SecurityPage />} />
+          <Route path="/avisos" element={<NotificationsPage />} />
+          <Route path="/emergencia" element={<EmergencyPage />} />
           <Route path="/soporte" element={<SupportPage />} />
           <Route path="/soporte/:id" element={<TicketPage />} />
           <Route element={<Allow roles={['CUSTOMER']} />}>
@@ -82,10 +93,12 @@ export function AppRoutes() {
             <Route path="/pedidos" element={<MyOrdersPage />} />
             <Route path="/pedidos/:id" element={<OrderPage />} />
             <Route path="/direcciones" element={<AddressesPage />} />
+            <Route path="/carrito" element={<CartPage />} />
           </Route>
           <Route element={<Allow roles={['RESTAURANT', 'STORE']} />}>
             <Route path="/recibidos" element={<OrderBoardPage />} />
             <Route path="/productos" element={<ProductsPage />} />
+            <Route path="/devoluciones" element={<ShopReturnsPage />} />
             <Route path="/reportes" element={<ShopReportPage />} />
             <Route path="/mi-comercio" element={<BusinessPage />} />
           </Route>
@@ -108,6 +121,9 @@ export function AppRoutes() {
             <Route path="/admin/calificaciones" element={<RatingsModerationPage />} />
             <Route path="/admin/usuarios" element={<UsersPage />} />
             <Route path="/admin/auditoria" element={<AuditPage />} />
+            <Route path="/admin/blockchain" element={<BlockchainPage />} />
+            <Route path="/admin/tarifas" element={<PricingPage />} />
+            <Route path="/admin/sos" element={<SosPage />} />
           </Route>
           <Route element={<Allow roles={['SUPERADMIN']} />}>
             <Route path="/admin/equipo" element={<NewAdminPage />} />

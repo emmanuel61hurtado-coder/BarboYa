@@ -12,10 +12,12 @@ public record UserResponse(
         Role role,
         UserStatus status,
         boolean emailVerified,
-        Instant createdAt) {
+        Instant createdAt,
+        boolean mfaEnabled) {
 
     public static UserResponse from(User user) {
         return new UserResponse(user.getId(), user.getFullName(), user.getEmail(), user.getPhone(),
-                user.getRole(), user.getStatus(), user.getEmailVerifiedAt() != null, user.getCreatedAt());
+                user.getRole(), user.getStatus(), user.getEmailVerifiedAt() != null, user.getCreatedAt(),
+                user.getMfaEnabledAt() != null);
     }
 }

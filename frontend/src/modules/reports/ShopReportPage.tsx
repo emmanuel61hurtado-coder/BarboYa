@@ -69,7 +69,7 @@ export function ShopReportPage() {
             )}
           </Card>
           <p className="text-xs text-slate-500">
-            Estas cifras salen de los pedidos registrados en BarboYa. No son un informe contable ni de impuestos.
+            Estas cifras salen de los pedidos registrados en BarboYa. No descuentan devoluciones y no son un informe contable ni de impuestos.
           </p>
         </div>
       )}

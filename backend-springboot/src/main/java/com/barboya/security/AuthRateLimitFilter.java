@@ -22,7 +22,11 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
             "/api/v1/auth/password/forgot",
             "/api/v1/auth/password/reset",
             "/api/v1/auth/email/verification",
-            "/api/v1/auth/email/verify");
+            "/api/v1/auth/email/verify",
+            "/api/v1/auth/mfa/setup",
+            "/api/v1/auth/mfa/enable",
+            "/api/v1/auth/mfa/disable",
+            "/api/v1/auth/mfa/recovery-codes");
 
     private final RateLimiter limiter;
 

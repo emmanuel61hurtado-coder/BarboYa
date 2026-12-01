@@ -12,7 +12,6 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -57,21 +56,6 @@ public final class BusinessDtos {
             @NotNull Boolean available) {
     }
 
-    public record PromotionRequest(
-            @NotNull @Min(100) @Max(10000000) Integer priceCop,
-            @NotNull LocalDate startsOn,
-            @NotNull LocalDate endsOn) {
-    }
-
-    /** {@code active}: si el precio rebajado se cobra hoy. */
-    public record Promotion(int priceCop, LocalDate startsOn, LocalDate endsOn, boolean active) {
-
-        static Promotion from(Product p, LocalDate today) {
-            return p.getPromoPriceCop() == null ? null : new Promotion(p.getPromoPriceCop(), p.getPromoStartsOn(),
-                    p.getPromoEndsOn(), p.onPromotion(today));
-        }
-    }
-
     /** Vista del propietario y del administrador: incluye los datos legales. */
     public record BusinessResponse(
             UUID id, String name, String legalName, String nit, Business.Category category, String description,
@@ -91,12 +75,11 @@ public final class BusinessDtos {
 
     public record ProductResponse(
             UUID id, String name, String description, String category, int priceCop, Integer stock,
-            boolean available, String photoUrl, Promotion promotion) {
+            boolean available, String photoUrl) {
 
-        static ProductResponse from(Product p, LocalDate today) {
+        static ProductResponse from(Product p) {
             return new ProductResponse(p.getId(), p.getName(), p.getDescription(), p.getCategory(),
-                    p.getPriceCop(), p.getStock(), p.isAvailable(), p.photoUrl(),
-                    Promotion.from(p, today));
+                    p.getPriceCop(), p.getStock(), p.isAvailable(), p.photoUrl());
         }
     }
 
@@ -104,7 +87,15 @@ public final class BusinessDtos {
     public record StoreSummary(
             UUID id, String name, Business.Category category, String description, String address,
             boolean pickupEnabled, boolean deliveryEnabled, int deliveryFeeCop, boolean open,
-            boolean courierDeliveryEnabled, Double latitude, Double longitude, boolean acceptsScheduled) {
+            boolean courierDeliveryEnabled, Double latitude, Double longitude, boolean acceptsScheduled,
+            /* Solo en las busquedas: distancia en linea recta y precio mas bajo que coincide */
+            Double distanceKm, Integer fromPriceCop) {
+
+        StoreSummary found(Double distance, Integer fromPrice) {
+            return new StoreSummary(id, name, category, description, address, pickupEnabled, deliveryEnabled,
+                    deliveryFeeCop, open, courierDeliveryEnabled, latitude, longitude, acceptsScheduled,
+                    distance, fromPrice);
+        }
 
         /**
          * @param open             si recibe pedidos en este momento
@@ -113,23 +104,19 @@ public final class BusinessDtos {
         static StoreSummary from(Business b, boolean open, boolean acceptsScheduled) {
             return new StoreSummary(b.getId(), b.getName(), b.getCategory(), b.getDescription(), b.getAddress(),
                     b.isPickupEnabled(), b.isDeliveryEnabled(), b.getDeliveryFeeCop(),
-                    open, b.isCourierDeliveryEnabled(), b.getLatitude(), b.getLongitude(), acceptsScheduled);
+                    open, b.isCourierDeliveryEnabled(), b.getLatitude(), b.getLongitude(), acceptsScheduled,
+                    null, null);
         }
     }
 
     /** Del inventario solo se publica si hay existencias, no cuantas. */
     public record MenuItem(
             UUID id, String name, String description, String category, int priceCop, boolean soldOut,
-            String photoUrl, Integer regularPriceCop, LocalDate promoEndsOn, boolean promoWhileStockLasts) {
+            String photoUrl) {
 
-        /** {@code priceCop} es lo que se cobra hoy; con rebaja vienen ademas el precio normal y hasta cuando. */
-        static MenuItem from(Product p, LocalDate today) {
-            boolean promo = p.onPromotion(today);
-            return new MenuItem(p.getId(), p.getName(), p.getDescription(), p.getCategory(), p.priceOn(today),
-                    !p.canSell(1), p.photoUrl(), promo ? p.getPriceCop() : null,
-                    promo ? p.getPromoEndsOn() : null,
-                    // Hay que avisar cuando la rebaja depende de las existencias, sin publicar cuantas son
-                    promo && p.getStock() != null);
+        static MenuItem from(Product p) {
+            return new MenuItem(p.getId(), p.getName(), p.getDescription(), p.getCategory(), p.getPriceCop(),
+                    !p.canSell(1), p.photoUrl());
         }
     }
 

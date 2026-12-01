@@ -1,4 +1,4 @@
-/** Aviso en vivo de cambios en pedidos y casos de soporte. Los datos se piden después por la API. */
+/** Aviso en vivo de cambios en pedidos, mensajes, casos de soporte y la bandeja de avisos. Los datos se piden después por la API. */
 
 interface Options {
   url: string
@@ -11,7 +11,7 @@ interface Options {
 }
 
 const UNAUTHORIZED = 4401
-const CHANGES = new Set(['ready', 'order.updated', 'offers.updated', 'tickets.updated'])
+const CHANGES = new Set(['ready', 'order.updated', 'offers.updated', 'tickets.updated', 'chat.updated', 'notifications.updated'])
 const MAX_DELAY_MS = 30_000
 
 export function connectOrderEvents({ url, getToken, renew, onChange, createSocket }: Options) {

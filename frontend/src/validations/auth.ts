@@ -20,11 +20,12 @@ const passwordsMatch = {
 export const loginSchema = z.object({
   identifier: z.string().trim().min(1, 'Escribe tu correo o celular').max(254),
   password: z.string().min(1, 'Escribe tu contraseña').max(128),
+  code: z.string().trim().max(40).optional(),
 })
 
 export const registerSchema = z
   .object({
-    role: z.enum(['CUSTOMER', 'COURIER', 'MOTO_DRIVER', 'CAR_DRIVER', 'RESTAURANT', 'STORE']),
+    role: z.enum(['CUSTOMER', 'COURIER', 'RESTAURANT', 'STORE']),
     fullName,
     email,
     phone,

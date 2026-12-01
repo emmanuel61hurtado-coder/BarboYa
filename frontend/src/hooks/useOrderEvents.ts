@@ -21,6 +21,14 @@ export function useOrderEvents(enabled: boolean) {
         // Pedidos disponibles y entrega en curso del domiciliario
         void queryClient.invalidateQueries({ queryKey: ['work'] })
         void queryClient.invalidateQueries({ queryKey: ['support'] })
+        void queryClient.invalidateQueries({ queryKey: ['notifications'] })
+        void queryClient.invalidateQueries({ queryKey: ['returns'] })
+        void queryClient.invalidateQueries({ queryKey: ['sos'] })
+        void queryClient.invalidateQueries({ queryKey: ['admin', 'sos'] })
+        void queryClient.invalidateQueries({
+          queryKey: ['chat'],
+          predicate: (query) => query.queryKey[1] !== 'review',
+        })
       },
     })
   }, [enabled, queryClient])

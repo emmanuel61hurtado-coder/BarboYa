@@ -29,7 +29,7 @@ public class LegalService {
     /** {@code reviewed} es falso mientras falten datos del responsable o la aprobacion de un abogado. */
     public record Info(
             String termsVersion, String privacyVersion, boolean reviewed,
-            boolean pharmacy, boolean driverRegistration) {
+            boolean pharmacy) {
     }
 
     public record Text(String version, boolean reviewed, String body) {
@@ -53,7 +53,7 @@ public class LegalService {
     @Transactional(readOnly = true)
     public Info info() {
         return new Info(LegalDocument.TERMS.version(), LegalDocument.PRIVACY.version(), reviewed(),
-                features.pharmacy(), features.driverRegistration());
+                features.pharmacy());
     }
 
     @Transactional(readOnly = true)

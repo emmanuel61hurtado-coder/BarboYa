@@ -76,6 +76,22 @@ public class EncryptedFileStorage implements FileStorage {
         return name;
     }
 
+    /** Cifra un dato corto que se guarda en la base, atado a su contexto. */
+    public String seal(String context, byte[] content) {
+        byte[] iv = new byte[IV_BYTES];
+        RANDOM.nextBytes(iv);
+        byte[] encrypted = crypt(Cipher.ENCRYPT_MODE, context, iv, content);
+        byte[] sealed = Arrays.copyOf(iv, IV_BYTES + encrypted.length);
+        System.arraycopy(encrypted, 0, sealed, IV_BYTES, encrypted.length);
+        return Base64.getEncoder().encodeToString(sealed);
+    }
+
+    public byte[] open(String context, String sealed) {
+        byte[] bytes = Base64.getDecoder().decode(sealed);
+        return crypt(Cipher.DECRYPT_MODE, context, Arrays.copyOf(bytes, IV_BYTES),
+                Arrays.copyOfRange(bytes, IV_BYTES, bytes.length));
+    }
+
     @Override
     public byte[] read(String name) {
         try {
