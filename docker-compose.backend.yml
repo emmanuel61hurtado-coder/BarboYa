@@ -1,0 +1,74 @@
+# Copia de docker-compose.yml: el recurso de Coolify busca este nombre.
+# Si cambias uno, cambia el otro igual.
+services:
+  # BarboYa: la API (que sirve la interfaz) y su base de datos.
+  # Guia: docs/despliegue.md
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: barboya
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD}
+      POSTGRES_DB: barboya_core
+    volumes:
+      - datos_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "barboya", "-d", "barboya_core"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build:
+      context: .
+      dockerfile: backend-springboot/Dockerfile
+    restart: unless-stopped
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/barboya_core
+      DB_USER: barboya
+      DB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET (32 caracteres o mas)}
+      FILES_KEY: ${FILES_KEY:?Define FILES_KEY (32 bytes en base64)}
+      REQUIRE_STAFF_MFA: ${REQUIRE_STAFF_MFA:-true}
+      # Direccion publica para los enlaces SOS enviados por correo
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-}
+      POLICE_STATION_NAME: ${POLICE_STATION_NAME:-Estación de Policía de Barbosa}
+      POLICE_PHONES: ${POLICE_PHONES:-3153381330,3133698428}
+      WEB_PUSH_PUBLIC_KEY: ${WEB_PUSH_PUBLIC_KEY:-}
+      WEB_PUSH_PRIVATE_KEY: ${WEB_PUSH_PRIVATE_KEY:-}
+      WEB_PUSH_SUBJECT: ${WEB_PUSH_SUBJECT:-}
+      # Quien opera: aparece en los terminos y la politica de datos
+      LEGAL_OPERATOR_NAME: ${LEGAL_OPERATOR_NAME:-}
+      LEGAL_OPERATOR_ID: ${LEGAL_OPERATOR_ID:-}
+      LEGAL_OPERATOR_ADDRESS: ${LEGAL_OPERATOR_ADDRESS:-}
+      LEGAL_OPERATOR_PHONE: ${LEGAL_OPERATOR_PHONE:-}
+      LEGAL_OPERATOR_EMAIL: ${LEGAL_OPERATOR_EMAIL:-}
+      LEGAL_REVIEWED: ${LEGAL_REVIEWED:-false}
+      # Primer superadministrador: borra la clave despues del primer arranque
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
+      BOOTSTRAP_ADMIN_PHONE: ${BOOTSTRAP_ADMIN_PHONE:-}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      # Correo (opcional). Sin el, verificacion y recuperacion responden "no disponible"
+      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-}
+      SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-587}
+      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      # Reglas del negocio
+      DELIVERY_BASE_FEE_COP: ${DELIVERY_BASE_FEE_COP:-3000}
+      DELIVERY_PER_KM_COP: ${DELIVERY_PER_KM_COP:-1000}
+      DELIVERY_MAX_KM: ${DELIVERY_MAX_KM:-8}
+      MERCHANT_COMMISSION_BPS: ${MERCHANT_COMMISSION_BPS:-1000}
+      COURIER_COMMISSION_BPS: ${COURIER_COMMISSION_BPS:-1000}
+      DEBT_LIMIT_COP: ${DEBT_LIMIT_COP:-50000}
+    volumes:
+      - datos_archivos:/data/files
+    expose:
+      - "8081"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  datos_db:
+  datos_archivos:

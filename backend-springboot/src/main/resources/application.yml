@@ -1,0 +1,138 @@
+spring:
+  # Varias tareas programadas a la vez: una lenta (la cadena de bloques) no detiene
+  # el vencimiento de pedidos
+  task:
+    scheduling:
+      pool:
+        size: 3
+  application:
+    name: barboya-api
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/barboya_core}
+    username: ${DB_USER:barboya}
+    password: ${DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      # El esquema lo crean las migraciones; Hibernate solo comprueba que coincida
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    locations: classpath:db/migration
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+  # El correo se activa definiendo SPRING_MAIL_HOST (y puerto, usuario y clave)
+  mail:
+    properties:
+      mail:
+        smtp:
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+
+server:
+  port: ${PORT:8081}
+  mime-mappings:
+    webmanifest: application/manifest+json
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+  health:
+    mail:
+      enabled: false
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+barboya:
+  security:
+    # Obligatorio fuera de los perfiles dev y test: 32 caracteres o mas
+    jwt-secret: ${JWT_SECRET:}
+    issuer: barboya-auth
+    audience: barboya-api
+    access-token-ttl: 15m
+    session-ttl: 30d
+    # Margen para repetir una renovacion cuya respuesta se perdio
+    refresh-retry-window: 20s
+    max-failed-logins: 5
+    lock-duration: 15m
+    cookie-secure: true
+    auth-requests-per-minute: 20
+    cors-allowed-origins: ${CORS_ORIGINS:}
+    # El equipo no puede administrar hasta activar el segundo factor
+    require-staff-mfa: ${REQUIRE_STAFF_MFA:false}
+  codes:
+    ttl: 10m
+    max-attempts: 5
+    resend-cooldown: 60s
+    max-per-day: 5
+  mail:
+    from: ${MAIL_FROM:}
+  # Quien opera la plataforma: aparece en los terminos y en la politica de datos
+  legal:
+    operator-name: ${LEGAL_OPERATOR_NAME:}
+    operator-id: ${LEGAL_OPERATOR_ID:}
+    operator-address: ${LEGAL_OPERATOR_ADDRESS:}
+    operator-phone: ${LEGAL_OPERATOR_PHONE:}
+    operator-email: ${LEGAL_OPERATOR_EMAIL:}
+    # Solo "true" cuando un abogado haya aprobado los documentos
+    reviewed: ${LEGAL_REVIEWED:false}
+  # Apagados hasta cumplir sus requisitos legales
+  features:
+    pharmacy: ${ENABLE_PHARMACY:false}
+  # Boton SOS. Los telefonos de la policia estan en SafetyProperties
+  safety:
+    # Direccion publica (https://...) para incluir el enlace en los correos a contactos
+    public-url: ${APP_PUBLIC_URL:}
+    police-station: ${POLICE_STATION_NAME:Estación de Policía de Barbosa}
+    police-phones: ${POLICE_PHONES:3153381330,3133698428}
+  # Avisos con la aplicacion cerrada (claves: node scripts/generar-claves-push.mjs)
+  push:
+    public-key: ${WEB_PUSH_PUBLIC_KEY:}
+    private-key: ${WEB_PUSH_PRIVATE_KEY:}
+    subject: ${WEB_PUSH_SUBJECT:}
+  # Constancias en cadena de bloques: apagado; solo admite la red local de pruebas
+  blockchain:
+    enabled: ${BLOCKCHAIN_ENABLED:false}
+    rpc-url: ${BLOCKCHAIN_RPC_URL:http://127.0.0.1:8545}
+    private-key: ${BLOCKCHAIN_PRIVATE_KEY:}
+    salt: ${BLOCKCHAIN_SALT:}
+    order-verification-address: ${BLOCKCHAIN_ORDER_VERIFICATION:}
+    reputation-address: ${BLOCKCHAIN_REPUTATION:}
+  # Un pedido sin respuesta del comercio se cancela solo
+  orders:
+    accept-timeout: ${ORDER_ACCEPT_TIMEOUT:15m}
+    expiry-interval: PT30S
+  # Comisiones en puntos basicos (1000 = 10 %) y tope de deuda
+  finance:
+    merchant-commission-bps: ${MERCHANT_COMMISSION_BPS:1000}
+    courier-commission-bps: ${COURIER_COMMISSION_BPS:1000}
+    debt-limit-cop: ${DEBT_LIMIT_COP:50000}
+  # Entregas con domiciliarios (distancias en linea recta)
+  delivery:
+    base-fee-cop: ${DELIVERY_BASE_FEE_COP:3000}
+    per-km-cop: ${DELIVERY_PER_KM_COP:1000}
+    max-distance-km: ${DELIVERY_MAX_KM:8}
+  # Documentos de domiciliarios: cifrados con FILES_KEY (32 bytes en base64)
+  files:
+    directory: ${FILES_DIRECTORY:./data/files}
+    key: ${FILES_KEY:}
+  # Crea el primer superadministrador solo si todavia no existe ninguno
+  bootstrap-admin:
+    email: ${BOOTSTRAP_ADMIN_EMAIL:}
+    phone: ${BOOTSTRAP_ADMIN_PHONE:}
+    password: ${BOOTSTRAP_ADMIN_PASSWORD:}

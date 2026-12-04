@@ -4,6 +4,20 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   server: {
-    port: 3000
+    port: 3000,
+    proxy: {
+      // Conserva el Host para que navegador y API compartan origen (necesario para
+      // la cookie de sesión).
+      '/api/v1': {
+        target: process.env.BARBOYA_API_V1 || 'http://localhost:8081',
+        changeOrigin: false
+      },
+      // Avisos en vivo
+      '/ws/v1': {
+        target: process.env.BARBOYA_API_V1 || 'http://localhost:8081',
+        changeOrigin: false,
+        ws: true
+      }
+    }
   }
 })

@@ -1,53 +1,73 @@
-version: '3.8'
-
+# Si cambias este archivo, copia el cambio en docker-compose.backend.yml (lo usa Coolify).
 services:
-  postgres:
+  # BarboYa: la API (que sirve la interfaz) y su base de datos.
+  # Guia: docs/despliegue.md
+  db:
     image: postgres:16-alpine
-    container_image: barboya_postgres
+    restart: unless-stopped
     environment:
       POSTGRES_USER: barboya
-      POSTGRES_PASSWORD: barboyasecret
-      POSTGRES_DB: barboya_db
-    ports:
-      - "5432:5432"
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD}
+      POSTGRES_DB: barboya_core
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - datos_db:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U barboya -d barboya_db"]
+      test: ["CMD", "pg_isready", "-U", "barboya", "-d", "barboya_core"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 20
 
-  backend:
+  app:
     build:
-      context: ./backend
-      dockerfile: Dockerfile
-    container_name: barboya_backend
+      context: .
+      dockerfile: backend-springboot/Dockerfile
+    restart: unless-stopped
     environment:
-      - DATABASE_URL=postgresql+asyncpg://barboyadb:barboyasecret@postgres:5432/barboyadb
-      - SECRET_KEY=supersecretkeychangemeinproduction
-      - ENVIRONMENT=development
-      - ALLOWED_ORIGINS=["*"]
-    ports:
-      - "8000:8000"
+      DB_URL: jdbc:postgresql://db:5432/barboya_core
+      DB_USER: barboya
+      DB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET (32 caracteres o mas)}
+      FILES_KEY: ${FILES_KEY:?Define FILES_KEY (32 bytes en base64)}
+      REQUIRE_STAFF_MFA: ${REQUIRE_STAFF_MFA:-true}
+      # Direccion publica para los enlaces SOS enviados por correo
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-}
+      POLICE_STATION_NAME: ${POLICE_STATION_NAME:-Estación de Policía de Barbosa}
+      POLICE_PHONES: ${POLICE_PHONES:-3153381330,3133698428}
+      WEB_PUSH_PUBLIC_KEY: ${WEB_PUSH_PUBLIC_KEY:-}
+      WEB_PUSH_PRIVATE_KEY: ${WEB_PUSH_PRIVATE_KEY:-}
+      WEB_PUSH_SUBJECT: ${WEB_PUSH_SUBJECT:-}
+      # Quien opera: aparece en los terminos y la politica de datos
+      LEGAL_OPERATOR_NAME: ${LEGAL_OPERATOR_NAME:-}
+      LEGAL_OPERATOR_ID: ${LEGAL_OPERATOR_ID:-}
+      LEGAL_OPERATOR_ADDRESS: ${LEGAL_OPERATOR_ADDRESS:-}
+      LEGAL_OPERATOR_PHONE: ${LEGAL_OPERATOR_PHONE:-}
+      LEGAL_OPERATOR_EMAIL: ${LEGAL_OPERATOR_EMAIL:-}
+      LEGAL_REVIEWED: ${LEGAL_REVIEWED:-false}
+      # Primer superadministrador: borra la clave despues del primer arranque
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
+      BOOTSTRAP_ADMIN_PHONE: ${BOOTSTRAP_ADMIN_PHONE:-}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      # Correo (opcional). Sin el, verificacion y recuperacion responden "no disponible"
+      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-}
+      SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-587}
+      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      # Reglas del negocio
+      DELIVERY_BASE_FEE_COP: ${DELIVERY_BASE_FEE_COP:-3000}
+      DELIVERY_PER_KM_COP: ${DELIVERY_PER_KM_COP:-1000}
+      DELIVERY_MAX_KM: ${DELIVERY_MAX_KM:-8}
+      MERCHANT_COMMISSION_BPS: ${MERCHANT_COMMISSION_BPS:-1000}
+      COURIER_COMMISSION_BPS: ${COURIER_COMMISSION_BPS:-1000}
+      DEBT_LIMIT_COP: ${DEBT_LIMIT_COP:-50000}
+    volumes:
+      - datos_archivos:/data/files
+    expose:
+      - "8081"
     depends_on:
-      postgres:
+      db:
         condition: service_healthy
-    command: >
-      sh -c "alembic upgrade head && python -m app.scripts.seed && uvicorn app.main:app --host 0.0.0.0 --port 8000"
-
-  frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-    container_name: barboya_frontend
-    environment:
-      - VITE_API_URL=http://localhost:8000/api/v1
-      - VITE_USE_MOCKS=false
-    ports:
-      - "3000:80"
-    depends_on:
-      - backend
 
 volumes:
-  postgres_data:
+  datos_db:
+  datos_archivos:
