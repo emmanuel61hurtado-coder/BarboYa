@@ -31,7 +31,8 @@ class HolidaysTest {
 
     @Test
     void theNewHolidayStartsIn2026() {
-        assertThat(Holidays.of(2025)).hasSize(18).doesNotContain(LocalDate.of(2025, 7, 14));
+        // En 2025 San Pedro y el Sagrado Corazon cayeron el mismo lunes
+        assertThat(Holidays.of(2025)).hasSize(17).doesNotContain(LocalDate.of(2025, 7, 14));
     }
 
     @Test

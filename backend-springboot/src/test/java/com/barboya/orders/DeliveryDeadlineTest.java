@@ -72,13 +72,14 @@ class DeliveryDeadlineTest extends CommerceFixtures {
 
     @Test
     void businessDaysSkipWeekends() {
+        // El martes 8 de diciembre es festivo y tampoco cuenta
         // El 2026-11-27 es viernes: 1 dia habil despues es el lunes 30
         assertThat(LocalDate.ofInstant(BusinessDays.deadline(LocalDate.of(2026, 11, 27), 1), Colombia.ZONE))
                 .isEqualTo(LocalDate.of(2026, 11, 30));
         assertThat(LocalDate.ofInstant(BusinessDays.deadline(LocalDate.of(2026, 11, 28), 10), Colombia.ZONE))
-                .isEqualTo(LocalDate.of(2026, 12, 11));
+                .isEqualTo(LocalDate.of(2026, 12, 14));
         assertThat(LocalDate.ofInstant(BusinessDays.deadline(LocalDate.of(2026, 11, 27), 15), Colombia.ZONE))
-                .isEqualTo(LocalDate.of(2026, 12, 18));
+                .isEqualTo(LocalDate.of(2026, 12, 21));
     }
 
     @Test
