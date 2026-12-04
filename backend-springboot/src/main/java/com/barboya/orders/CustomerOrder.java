@@ -85,6 +85,8 @@ public class CustomerOrder {
     private Double distanceKm;
     private String pickupCode;
     private int pickupAttempts;
+    /** Desde cuando se ofrece a los domiciliarios. */
+    private Instant offeredAt;
     private Instant assignedAt;
     private Instant pickedUpAt;
     private String evidenceKey;

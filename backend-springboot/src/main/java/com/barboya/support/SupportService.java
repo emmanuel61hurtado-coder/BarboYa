@@ -9,6 +9,8 @@ import com.barboya.orders.DeliveryFailed;
 import com.barboya.orders.OrderAccess;
 import com.barboya.returns.OrderReturn;
 import com.barboya.returns.ReturnChanged;
+import com.barboya.settlements.Settlement;
+import com.barboya.settlements.SettlementChanged;
 import com.barboya.support.SupportDtos.Message;
 import com.barboya.support.SupportDtos.NewTicket;
 import com.barboya.support.SupportDtos.Opener;
@@ -86,6 +88,16 @@ public class SupportService {
                 Ticket.Status.RESOLVED)) {
             create(event.courierId(), event.orderId(), Ticket.Category.DELIVERY_FAILED,
                     "Entrega fallida del pedido " + event.orderNumber(), event.reason());
+        }
+    }
+
+    /** Un domiciliario que no recibe su reintegro tambien lo revisa una persona. */
+    @EventListener
+    public void onSettlementDisputed(SettlementChanged event) {
+        if (event.status() == Settlement.Status.DISPUTED && !tickets.existsByOpenerIdAndOrderIdAndStatusNot(
+                event.courierId(), event.orderId(), Ticket.Status.RESOLVED)) {
+            create(event.courierId(), event.orderId(), Ticket.Category.PAYMENT,
+                    "Reintegro sin recibir del pedido " + event.orderNumber(), event.note());
         }
     }
 

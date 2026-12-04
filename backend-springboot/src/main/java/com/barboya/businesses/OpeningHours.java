@@ -9,12 +9,14 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
@@ -34,19 +36,30 @@ public record OpeningHours(
         return closes.isBefore(opens);
     }
 
-    /** Sin turnos definidos el horario no limita: se considera abierto. */
     static boolean covers(Collection<OpeningHours> week, LocalDateTime moment) {
+        return covers(week, moment, day -> false);
+    }
+
+    /**
+     * Sin turnos definidos el horario no limita: se considera abierto.
+     *
+     * @param closedOn dias en que no abre; un turno que empezo el dia anterior termina igual
+     */
+    static boolean covers(Collection<OpeningHours> week, LocalDateTime moment, Predicate<LocalDate> closedOn) {
+        boolean opensToday = !closedOn.test(moment.toLocalDate());
         if (week.isEmpty()) {
-            return true;
+            return opensToday;
         }
+        boolean openedYesterday = !closedOn.test(moment.toLocalDate().minusDays(1));
         int today = moment.getDayOfWeek().getValue();
         int yesterday = today == 1 ? 7 : today - 1;
         LocalTime time = moment.toLocalTime();
         return week.stream().anyMatch(shift -> {
-            if (shift.day == today) {
-                return !time.isBefore(shift.opens) && (shift.overnight() || time.isBefore(shift.closes));
+            if (shift.day == today && opensToday && !time.isBefore(shift.opens)
+                    && (shift.overnight() || time.isBefore(shift.closes))) {
+                return true;
             }
-            return shift.day == yesterday && shift.overnight() && time.isBefore(shift.closes);
+            return shift.day == yesterday && openedYesterday && shift.overnight() && time.isBefore(shift.closes);
         });
     }
 

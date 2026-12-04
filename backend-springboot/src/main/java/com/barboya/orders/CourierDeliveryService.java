@@ -60,6 +60,7 @@ public class CourierDeliveryService {
     private final FileStorage storage;
     private final LedgerService ledger;
     private final ApplicationEventPublisher publisher;
+    private final CourierStanding standing;
     private final DeliveryProperties settings;
     private final Clock clock;
 
@@ -67,7 +68,9 @@ public class CourierDeliveryService {
                            CourierProfileRepository profiles, CourierPresenceRepository presence,
                            UserRepository users, OrderLifecycle lifecycle, OrderViews views, FileStorage storage,
                            DeliveryProperties settings, LedgerService ledger, ApplicationEventPublisher publisher,
-                           Clock clock) {
+                           Clock clock,
+                           CourierStanding standing) {
+        this.standing = standing;
         this.publisher = publisher;
         this.ledger = ledger;
         this.orders = orders;
@@ -101,8 +104,9 @@ public class CourierDeliveryService {
         Map<UUID, Business> stores = businesses
                 .findAllById(open.stream().map(CustomerOrder::getBusinessId).distinct().toList()).stream()
                 .collect(Collectors.toMap(Business::getId, Function.identity()));
+        boolean first = standing.seesOffersFirst(courierId);
         return open.stream()
-                .map(order -> offer(order, stores.get(order.getBusinessId()), position, vehicle))
+                .map(order -> offer(order, stores.get(order.getBusinessId()), position, vehicle, first))
                 .filter(Objects::nonNull)
                 .sorted(Comparator.comparingDouble(DeliveryOffer::pickupDistanceKm))
                 .limit(20)
@@ -127,7 +131,7 @@ public class CourierDeliveryService {
             throw conflict("OFFER_TAKEN", "Ese pedido ya no esta disponible");
         }
         Business business = businesses.findById(order.getBusinessId()).orElseThrow();
-        if (offer(order, business, position, vehicle) == null) {
+        if (offer(order, business, position, vehicle, standing.seesOffersFirst(courierId)) == null) {
             throw conflict("OFFER_NOT_ELIGIBLE", "Ese pedido esta fuera de tu alcance");
         }
         order.setCourierId(courierId);
@@ -228,10 +232,20 @@ public class CourierDeliveryService {
                 .orElseThrow(OrderLifecycle::notFound));
     }
 
-    private DeliveryOffer offer(CustomerOrder order, Business business, Geo.Point position, VehicleType vehicle) {
+    private DeliveryOffer offer(CustomerOrder order, Business business, Geo.Point position, VehicleType vehicle,
+                                boolean first) {
         // Un pedido programado no se ofrece horas antes: dejaria ocupado a quien lo tome
-        if (order.getScheduledFor() != null
-                && clock.instant().isBefore(order.getScheduledFor().minus(Schedules.lead(business)))) {
+        Instant opens = order.getScheduledFor() == null ? null
+                : order.getScheduledFor().minus(Schedules.lead(business));
+        if (opens != null && clock.instant().isBefore(opens)) {
+            return null;
+        }
+        Instant offered = order.getOfferedAt();
+        if (opens != null && (offered == null || offered.isBefore(opens))) {
+            offered = opens;
+        }
+        // Quien tiene calificacion baja lo ve despues; nunca deja de verlo
+        if (!first && offered != null && clock.instant().isBefore(offered.plus(settings.priorityDelay()))) {
             return null;
         }
         double toPickup = Geo.distanceKm(position, new Geo.Point(business.getLatitude(), business.getLongitude()));

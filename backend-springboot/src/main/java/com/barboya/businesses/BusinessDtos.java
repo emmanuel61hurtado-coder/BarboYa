@@ -37,7 +37,8 @@ public final class BusinessDtos {
             @NotBlank @Size(min = 5, max = 200) String notificationAddress,
             @NotBlank @Email @Size(max = 254) String contactEmail,
             @NotNull @Min(10) @Max(43200) Integer maxDeliveryMinutes,
-            Boolean scheduledOrders) {
+            Boolean scheduledOrders,
+            Boolean closedOnHolidays) {
     }
 
     public record AcceptingRequest(@NotNull Boolean accepting) {
@@ -62,14 +63,14 @@ public final class BusinessDtos {
             String address, String phone, boolean pickupEnabled, boolean deliveryEnabled, int deliveryFeeCop,
             boolean acceptingOrders, boolean courierDeliveryEnabled, Double latitude, Double longitude,
             List<OpeningHours> hours, String notificationAddress, String contactEmail,
-            Integer maxDeliveryMinutes, boolean scheduledOrders) {
+            Integer maxDeliveryMinutes, boolean scheduledOrders, boolean closedOnHolidays) {
 
         static BusinessResponse from(Business b) {
             return new BusinessResponse(b.getId(), b.getName(), b.getLegalName(), b.getNit(), b.getCategory(),
                     b.getDescription(), b.getAddress(), b.getPhone(), b.isPickupEnabled(), b.isDeliveryEnabled(),
                     b.getDeliveryFeeCop(), b.isAcceptingOrders(), b.isCourierDeliveryEnabled(),
                     b.getLatitude(), b.getLongitude(), b.schedule(), b.getNotificationAddress(), b.getContactEmail(),
-                    b.getMaxDeliveryMinutes(), b.isScheduledOrders());
+                    b.getMaxDeliveryMinutes(), b.isScheduledOrders(), b.isClosedOnHolidays());
         }
     }
 
@@ -131,7 +132,8 @@ public final class BusinessDtos {
     }
 
     public record Store(
-            StoreSummary business, List<OpeningHours> hours, List<MenuItem> products, Seller seller,
+            StoreSummary business, List<OpeningHours> hours, boolean closedOnHolidays, List<MenuItem> products,
+            Seller seller,
             Integer maxDeliveryMinutes) {
     }
 

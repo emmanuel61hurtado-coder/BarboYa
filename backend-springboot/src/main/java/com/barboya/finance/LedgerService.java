@@ -81,6 +81,12 @@ public class LedgerService {
         }
     }
 
+    /** Comision abonada por devoluciones en el periodo; {@code partyId} nulo suma todas. */
+    @Transactional(readOnly = true)
+    public long returnCredits(UUID partyId, Instant from, Instant to) {
+        return partyId == null ? entries.returnTotal(from, to) : entries.returnTotal(partyId, from, to);
+    }
+
     /** Comisiones pendientes de pago. */
     @Transactional(readOnly = true)
     public long balanceOf(UUID partyId) {

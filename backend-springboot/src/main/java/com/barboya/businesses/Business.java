@@ -1,5 +1,6 @@
 package com.barboya.businesses;
 
+import com.barboya.common.Holidays;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -60,6 +61,7 @@ public class Business {
     private Integer maxDeliveryMinutes;
     /** Si recibe pedidos para mas tarde. */
     private boolean scheduledOrders;
+    private boolean closedOnHolidays;
     private boolean pickupEnabled;
     private boolean deliveryEnabled;
     private int deliveryFeeCop;
@@ -95,7 +97,8 @@ public class Business {
 
     /** Los horarios son hora de Colombia. */
     public boolean isOpenAt(Instant moment) {
-        return OpeningHours.covers(hours, LocalDateTime.ofInstant(moment, ZONE));
+        return OpeningHours.covers(hours, LocalDateTime.ofInstant(moment, ZONE),
+                day -> closedOnHolidays && Holidays.isHoliday(day));
     }
 
     List<OpeningHours> schedule() {

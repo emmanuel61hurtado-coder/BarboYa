@@ -92,6 +92,7 @@ public class BusinessService {
         business.setContactEmail(Contacts.email(request.contactEmail()));
         business.setMaxDeliveryMinutes(request.maxDeliveryMinutes());
         business.setScheduledOrders(Boolean.TRUE.equals(request.scheduledOrders()));
+        business.setClosedOnHolidays(Boolean.TRUE.equals(request.closedOnHolidays()));
         business.setPickupEnabled(request.pickupEnabled());
         business.setDeliveryEnabled(request.deliveryEnabled());
         business.setDeliveryFeeCop(request.deliveryEnabled() ? request.deliveryFeeCop() : 0);
@@ -194,7 +195,7 @@ public class BusinessService {
         boolean open = business.isAcceptingOrders() && business.isOpenAt(clock.instant())
                 && !ledger.isOverLimit(business.getOwnerId());
         return new Store(summary(business, clock.instant(), !ledger.isOverLimit(business.getOwnerId())),
-                business.schedule(), menu,
+                business.schedule(), business.isClosedOnHolidays(), menu,
                 BusinessDtos.Seller.from(business), business.getMaxDeliveryMinutes());
     }
 

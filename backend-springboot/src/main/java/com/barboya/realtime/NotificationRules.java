@@ -6,6 +6,8 @@ import com.barboya.couriers.CourierPresenceRepository;
 import com.barboya.notifications.NotificationCreated;
 import com.barboya.notifications.NotificationService;
 import com.barboya.orders.CourierAssigned;
+import com.barboya.orders.CourierStanding;
+import com.barboya.settlements.SettlementChanged;
 import com.barboya.orders.OrderAccess;
 import com.barboya.orders.OrderStatusChanged;
 import com.barboya.returns.ReturnChanged;
@@ -32,8 +34,11 @@ class NotificationRules {
     private final OrderAccess orders;
     private final EventsSocketHandler socket;
 
+    private final CourierStanding standing;
+
     NotificationRules(NotificationService notifications, CourierPresenceRepository presence, OrderAccess orders,
-                      EventsSocketHandler socket) {
+                      EventsSocketHandler socket, CourierStanding standing) {
+        this.standing = standing;
         this.notifications = notifications;
         this.presence = presence;
         this.orders = orders;
@@ -72,6 +77,8 @@ class NotificationRules {
         tell(e.courierId(), e.actorId(), title, courier, "/entregas", "order-" + e.orderId());
         if (e.offeredToCouriers()) {
             presence.findByOnlineTrue().stream().map(CourierPresence::getCourierId)
+                    // Quien aun no puede verlo no recibe el aviso
+                    .filter(standing::seesOffersFirst)
                     .forEach(id -> tell(id, e.actorId(), "Hay un pedido disponible",
                             "Abre Entregas para ver si te sirve.", "/entregas", "offers"));
         }
@@ -84,6 +91,24 @@ class NotificationRules {
                 "order-" + e.orderId());
         tell(e.merchantId(), null, title, "Un domiciliario tomó el pedido.", "/recibidos",
                 "order-" + e.orderId());
+    }
+
+    @EventListener
+    public void settlementChanged(SettlementChanged e) {
+        String title = "Pedido #" + e.orderNumber();
+        String courier = switch (e.status()) {
+            case PENDING -> "El comercio debe devolverte lo que pagaste por ese pedido.";
+            case PAID -> "El comercio registró la devolución del dinero. Confirma si lo recibiste.";
+            default -> null;
+        };
+        String merchant = switch (e.status()) {
+            case PENDING -> "Debes devolver al domiciliario lo que pagó por el pedido no entregado.";
+            case CONFIRMED -> "El domiciliario confirmó que recibió el dinero.";
+            case DISPUTED -> "El domiciliario dice que no ha recibido el dinero.";
+            default -> null;
+        };
+        tell(e.courierId(), e.actorId(), title, courier, "/reintegros", "settlement-" + e.orderId());
+        tell(e.merchantId(), e.actorId(), title, merchant, "/reintegros", "settlement-" + e.orderId());
     }
 
     @EventListener

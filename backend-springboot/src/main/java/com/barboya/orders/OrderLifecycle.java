@@ -74,6 +74,9 @@ class OrderLifecycle {
         if (next == OrderStatus.REJECTED || next == OrderStatus.CANCELLED || next == OrderStatus.FAILED) {
             order.setStatusReason(note);
         }
+        if (next == OrderStatus.PREPARING) {
+            order.setOfferedAt(clock.instant());
+        }
         record(order, merchantId, actorId, note);
         announce(order, merchantId, actorId, offered);
     }
@@ -99,6 +102,7 @@ class OrderLifecycle {
         endService(order, ServicePeriod.Outcome.RELEASED);
         order.setCourierId(null);
         order.setAssignedAt(null);
+        order.setOfferedAt(clock.instant());
         order.setPickupCode(null);
         order.setPickupAttempts(0);
         record(order, merchantId, actorId, note);

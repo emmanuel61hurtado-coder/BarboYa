@@ -14,5 +14,10 @@ public record DeliveryProperties(
         @DefaultValue("5") double pickupRadiusKm,
         /* Recorrido total (hasta el comercio y hasta el cliente) admitido en bicicleta */
         @DefaultValue("4") double bicycleMaxKm,
-        @DefaultValue("2m") Duration locationMaxAge) {
+        @DefaultValue("2m") Duration locationMaxAge,
+        /* Cuanto esperan para ver un pedido nuevo quienes tienen calificacion baja; cero lo apaga */
+        @DefaultValue("60s") Duration priorityDelay,
+        @DefaultValue("4.0") double priorityMinRating,
+        /* Con menos calificaciones que estas no se juzga a nadie */
+        @DefaultValue("5") int priorityMinRatings) {
 }

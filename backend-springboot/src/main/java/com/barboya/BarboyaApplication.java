@@ -18,7 +18,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
                 "com.barboya.admin",
                 "com.barboya.audit",
                 "com.barboya.auth",
-                "com.barboya.blockchain", "com.barboya.chat", "com.barboya.returns", "com.barboya.safety",
+                "com.barboya.blockchain", "com.barboya.chat", "com.barboya.returns", "com.barboya.safety", "com.barboya.settlements",
                 "com.barboya.businesses",
                 "com.barboya.common",
                 "com.barboya.config",
@@ -40,7 +40,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
         exclude = UserDetailsServiceAutoConfiguration.class)
 @ConfigurationPropertiesScan("com.barboya.config")
 @EntityScan({"com.barboya.notifications",
-        "com.barboya.blockchain", "com.barboya.chat", "com.barboya.returns", "com.barboya.safety", "com.barboya.addresses",
+        "com.barboya.blockchain", "com.barboya.chat", "com.barboya.returns", "com.barboya.safety", "com.barboya.settlements", "com.barboya.addresses",
         "com.barboya.audit",
         "com.barboya.auth", "com.barboya.businesses", "com.barboya.couriers",
         "com.barboya.finance", "com.barboya.legal",
@@ -48,7 +48,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
         "com.barboya.support",
         "com.barboya.users"})
 @EnableJpaRepositories({"com.barboya.notifications",
-        "com.barboya.blockchain", "com.barboya.chat", "com.barboya.returns", "com.barboya.safety", "com.barboya.addresses",
+        "com.barboya.blockchain", "com.barboya.chat", "com.barboya.returns", "com.barboya.safety", "com.barboya.settlements", "com.barboya.addresses",
         "com.barboya.audit",
         "com.barboya.auth", "com.barboya.businesses", "com.barboya.couriers",
         "com.barboya.finance", "com.barboya.legal",

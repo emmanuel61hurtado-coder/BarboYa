@@ -3,6 +3,8 @@ package com.barboya.reports;
 import com.barboya.businesses.BusinessService;
 import com.barboya.common.ApiException;
 import com.barboya.common.Colombia;
+import com.barboya.finance.LedgerService;
+import com.barboya.returns.ReturnTotals;
 import com.barboya.orders.CustomerOrder;
 import com.barboya.orders.OrderItem;
 import com.barboya.orders.OrderItemRepository;
@@ -49,9 +51,14 @@ public class ReportService {
     private final UserRepository users;
     private final TicketRepository tickets;
     private final Clock clock;
+    private final ReturnTotals returns;
+    private final LedgerService ledger;
 
     public ReportService(OrderRepository orders, OrderItemRepository items, ServicePeriodRepository services,
-                         BusinessService businesses, UserRepository users, TicketRepository tickets, Clock clock) {
+                         BusinessService businesses, UserRepository users, TicketRepository tickets, Clock clock,
+                         ReturnTotals returns, LedgerService ledger) {
+        this.returns = returns;
+        this.ledger = ledger;
         this.orders = orders;
         this.items = items;
         this.services = services;
@@ -76,7 +83,10 @@ public class ReportService {
         long products = delivered.stream().mapToLong(CustomerOrder::getSubtotalCop).sum();
         long own = delivered.stream().mapToLong(ownFee).sum();
         long commission = delivered.stream().mapToLong(CustomerOrder::getMerchantCommissionCop).sum();
-        return new ShopReport(from, to, delivered.size(), products, own, commission, products + own - commission,
+        long returned = returns.refundedBy(ownerId, startOf(from), startOf(to.plusDays(1)));
+        long credit = ledger.returnCredits(ownerId, startOf(from), startOf(to.plusDays(1)));
+        return new ShopReport(from, to, delivered.size(), products, own, commission, returned, credit,
+                products + own - commission - returned + credit,
                 count(created, OrderStatus.REJECTED), count(created, OrderStatus.CANCELLED),
                 count(created, OrderStatus.FAILED),
                 days(from, to, delivered, o -> o.getSubtotalCop() + ownFee.applyAsLong(o)),
@@ -99,7 +109,8 @@ public class ReportService {
         return new PlatformReport(from, to, delivered.size(),
                 delivered.stream().mapToLong(CustomerOrder::getTotalCop).sum(),
                 delivered.stream()
-                        .mapToLong(o -> (long) o.getMerchantCommissionCop() + o.getCourierCommissionCop()).sum(),
+                        .mapToLong(o -> (long) o.getMerchantCommissionCop() + o.getCourierCommissionCop()).sum()
+                        - ledger.returnCredits(null, start, end),
                 (int) delivered.stream().map(CustomerOrder::getBusinessId).distinct().count(),
                 couriers,
                 users.countByCreatedAtGreaterThanEqualAndCreatedAtLessThanAndRoleNotIn(
@@ -107,6 +118,7 @@ public class ReportService {
                 byStatus,
                 tickets.countByStatusNot(Ticket.Status.RESOLVED),
                 tickets.countByStatusNotAndDueAtBefore(Ticket.Status.RESOLVED, clock.instant()),
+                returns.refundedBy(null, start, end),
                 days(from, to, delivered, CustomerOrder::getTotalCop));
     }
 

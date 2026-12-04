@@ -1,5 +1,6 @@
 package com.barboya.finance;
 
+import java.time.Instant;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -29,4 +30,14 @@ public interface LedgerEntryRepository extends JpaRepository<LedgerEntry, UUID> 
               and lower(e.reference) = lower(:reference)
               and not exists (select 1 from LedgerEntry r where r.reversalOf = e.id)""")
     boolean referenceInUse(@Param("method") LedgerEntry.Method method, @Param("reference") String reference);
+
+    @Query("select coalesce(sum(e.amountCop), 0) from LedgerEntry e "
+            + "where e.kind = com.barboya.finance.LedgerEntry.Kind.RETURN and e.createdAt >= :from "
+            + "and e.createdAt < :to")
+    long returnTotal(@Param("from") Instant from, @Param("to") Instant to);
+
+    @Query("select coalesce(sum(e.amountCop), 0) from LedgerEntry e "
+            + "where e.kind = com.barboya.finance.LedgerEntry.Kind.RETURN and e.partyId = :party "
+            + "and e.createdAt >= :from and e.createdAt < :to")
+    long returnTotal(@Param("party") UUID partyId, @Param("from") Instant from, @Param("to") Instant to);
 }

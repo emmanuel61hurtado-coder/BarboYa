@@ -16,17 +16,19 @@ public final class ReportDtos {
     }
 
     /**
-     * Ventas de un comercio. {@code netCop}: productos mas domicilios propios,
-     * menos la comision de la plataforma.
+     * Ventas de un comercio. {@code netCop}: productos mas domicilios propios, menos
+     * la comision y lo devuelto a clientes, mas la comision abonada por esas
+     * devoluciones. Estas cuentan el dia en que el cliente confirmo el reintegro.
      */
     public record ShopReport(
             LocalDate from, LocalDate to, int delivered, long productsCop, long ownDeliveryCop, long commissionCop,
-            long netCop, int rejected, int cancelled, int failed, List<Day> days, List<ProductSales> topProducts) {
+            long returnsCop, long returnCreditCop, long netCop, int rejected, int cancelled, int failed,
+            List<Day> days, List<ProductSales> topProducts) {
     }
 
     public record PlatformReport(
             LocalDate from, LocalDate to, int delivered, long salesCop, long commissionCop, int shopsWithSales,
             int couriersWithService, long newAccounts, Map<String, Integer> ordersByStatus, long openTickets,
-            long overdueTickets, List<Day> days) {
+            long overdueTickets, long returnsCop, List<Day> days) {
     }
 }

@@ -8,7 +8,7 @@ Con Coolify: un contenedor con la API (que también sirve la interfaz) y Postgre
 
 La app anterior (FastAPI) se retiró del proyecto. **Hazlo en este orden:**
 
-1. **Antes de subir los cambios (push)**, entra en Coolify al recurso anterior y **desactiva el despliegue automático**. Su archivo `docker-compose.backend.yml` ya no existe y un despliegue automático fallaría.
+1. **Antes de subir los cambios (push)**, haz una copia de la base de datos anterior: `docker-compose.backend.yml` ahora contiene la app nueva y, al desplegar ese recurso, la anterior se reemplaza (su volumen `pgdata` no se borra).
 2. **Haz una copia de su base de datos** (volumen `pgdata`). Contiene datos personales: guárdala protegida y define con tu abogado cuánto conservarla.
 3. **Revisa si algún repartidor tiene saldo** en su bolsa prepago y devuélvelo. En la base anterior:
 
@@ -54,7 +54,7 @@ Guárdalos en un gestor de contraseñas. **Si pierdes `FILES_KEY`, no se pueden 
 ## 3. Crear el recurso en Coolify
 
 1. **+ New** → **Application** → **Docker Compose**. Elige el repositorio y la rama `main`.
-2. **Docker Compose Location:** `/docker-compose.yml`. **Base Directory:** `/`.
+2. **Docker Compose Location:** `/docker-compose.yml` (o `/docker-compose.backend.yml`, que es una copia igual). **Base Directory:** `/`.
 3. Pulsa **Load Compose File**: deben aparecer los servicios `db` y `app`.
 4. En el servicio `app`, asigna el dominio con puerto interno **8081**.
 

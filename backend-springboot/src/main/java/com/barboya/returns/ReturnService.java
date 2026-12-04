@@ -45,11 +45,8 @@ import java.util.stream.Collectors;
 @Transactional
 public class ReturnService {
 
-    /**
-     * La ley da 5 dias habiles para retractarse y aqui no se descuentan festivos:
-     * se dan 7 para no cerrar nunca antes del plazo legal.
-     */
-    static final int WINDOW_BUSINESS_DAYS = 7;
+    /** Plazo legal para retractarse, sin contar fines de semana ni festivos. */
+    static final int WINDOW_BUSINESS_DAYS = 5;
     static final int RESPONSE_BUSINESS_DAYS = 15;
     /** Plazo maximo para devolver el dinero en comercio electronico. */
     static final Duration REFUND_WINDOW = Duration.ofDays(15);

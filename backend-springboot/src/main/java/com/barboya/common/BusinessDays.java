@@ -5,10 +5,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
-/**
- * Plazos en dias habiles. Solo descuenta sabados y domingos: al no descontar
- * festivos la fecha sale igual o antes que la legal, nunca despues.
- */
+/** Plazos en dias habiles: no cuentan sabados, domingos ni festivos. */
 public final class BusinessDays {
 
     private BusinessDays() {
@@ -19,7 +16,8 @@ public final class BusinessDays {
         LocalDate date = start;
         for (int counted = 0; counted < days; ) {
             date = date.plusDays(1);
-            if (date.getDayOfWeek() != DayOfWeek.SATURDAY && date.getDayOfWeek() != DayOfWeek.SUNDAY) {
+            if (date.getDayOfWeek() != DayOfWeek.SATURDAY && date.getDayOfWeek() != DayOfWeek.SUNDAY
+                    && !Holidays.isHoliday(date)) {
                 counted++;
             }
         }

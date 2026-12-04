@@ -44,7 +44,8 @@ public class CourierActivityService {
     /** Lo que usa el sistema para ofrecer pedidos, calcular pagos y limitar cuentas. */
     public record Rules(
             double pickupRadiusKm, double bicycleMaxKm, long locationMaxAgeSeconds, int baseFeeCop, int perKmCop,
-            int commissionBps, int debtLimitCop, int maxCodeAttempts) {
+            int commissionBps, int debtLimitCop, int maxCodeAttempts, long priorityDelaySeconds,
+            double priorityMinRating, int priorityMinRatings) {
     }
 
     private final ServicePeriodRepository periods;
@@ -67,7 +68,8 @@ public class CourierActivityService {
     public Rules rules() {
         return new Rules(delivery.pickupRadiusKm(), delivery.bicycleMaxKm(), delivery.locationMaxAge().toSeconds(),
                 delivery.baseFeeCop(), delivery.perKmCop(), finance.courierCommissionBps(), finance.debtLimitCop(),
-                lifecycle.maxPinAttempts());
+                lifecycle.maxPinAttempts(), delivery.priorityDelay().toSeconds(), delivery.priorityMinRating(),
+                delivery.priorityMinRatings());
     }
 
     /** Cada servicio cuenta en el dia de Colombia en que empezo. */

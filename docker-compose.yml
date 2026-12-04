@@ -1,3 +1,4 @@
+# Si cambias este archivo, copia el cambio en docker-compose.backend.yml (lo usa Coolify).
 services:
   # BarboYa: la API (que sirve la interfaz) y su base de datos.
   # Guia: docs/despliegue.md
